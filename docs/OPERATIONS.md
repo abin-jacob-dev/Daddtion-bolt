@@ -53,12 +53,13 @@ Restore media into the named media volume, verify `/media/` access, then restart
 ## Deployment checks
 
 1. Set `DEBUG=false`, a long random `SECRET_KEY`, production `ALLOWED_HOSTS`, HTTPS `CSRF_TRUSTED_ORIGINS`, database credentials, and email credentials.
-2. Configure the Django Site and Google OAuth callback if OAuth is enabled.
-3. Run `python manage.py check --deploy` with production settings.
-4. Run `./scripts/validate.sh`; set `VALIDATE_DEPLOY=true` with production env values to include `check --deploy`.
-5. Start Compose and wait for `/health/` to become healthy.
-6. Run the full test gate in CI before deployment.
-7. Confirm logs, backup freshness, and restore ownership/permissions.
+2. On Back4App or another platform that routes directly to the web process, use the Docker image `entrypoint.sh` as the start process and expose port `8000`; it runs migrations, `collectstatic`, and Gunicorn. WhiteNoise serves `/static/` without requiring Nginx.
+3. Configure the Django Site and Google OAuth callback if OAuth is enabled.
+4. Run `python manage.py check --deploy` with production settings.
+5. Run `./scripts/validate.sh`; set `VALIDATE_DEPLOY=true` with production env values to include `check --deploy`.
+6. Start Compose and wait for `/health/` to become healthy.
+7. Run the full test gate in CI before deployment.
+8. Confirm logs, backup freshness, and restore ownership/permissions.
 
 The health endpoint verifies database reachability and returns HTTP 503 when the database is unavailable. Gunicorn logs to container stdout/stderr for the Compose runtime.
 

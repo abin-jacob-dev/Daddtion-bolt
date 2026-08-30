@@ -44,7 +44,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The default Compose stack runs `web`, PostgreSQL, and Nginx. Static files and media use named volumes. The optional worker profile is designed for future notification tasks:
+The default Compose stack runs `web`, PostgreSQL, and Nginx. Static files and media use named volumes. The `web` image includes WhiteNoise, so `/static/` also works when a platform such as Back4App routes directly to Gunicorn instead of the Compose Nginx service. The container `entrypoint.sh` runs migrations and `collectstatic` before Gunicorn starts. The optional worker profile is designed for future notification tasks:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.worker.yml --profile worker up --build

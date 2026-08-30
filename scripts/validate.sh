@@ -26,6 +26,9 @@ for path in ("docker-compose.yml", "docker-compose.worker.yml"):
 worker = Path("static/js/service-worker.js").read_text()
 assert 'caches.match("/offline/")' in worker
 assert "caches.put(event.request" not in worker
+settings = Path("config/settings.py").read_text()
+assert '"whitenoise.middleware.WhiteNoiseMiddleware"' in settings
+assert '"whitenoise.storage.CompressedManifestStaticFilesStorage"' in settings
 
 for script in ("scripts/validate.sh", "scripts/docker_smoke.sh", "scripts/verify_backup.sh", "scripts/docker_restore_smoke.sh"):
     assert Path(script).stat().st_mode & 0o111, script
@@ -35,11 +38,29 @@ assert "tar -tzf" in backup_verifier
 assert "--clean" not in backup_verifier
 
 import os
+import tempfile
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 import django
 django.setup()
 
+from django.core.management import call_command
+from django.test import Client, override_settings
 from django.urls import NoReverseMatch, get_resolver, reverse
+
+with tempfile.TemporaryDirectory() as static_root:
+    with override_settings(
+        DEBUG=False,
+        ALLOWED_HOSTS=["testserver"],
+        SECURE_SSL_REDIRECT=False,
+        STATIC_ROOT=Path(static_root),
+    ):
+        call_command("collectstatic", interactive=False, verbosity=0, clear=True)
+        client = Client(HTTP_HOST="testserver")
+        for asset in ("manifest.webmanifest", "css/app.css", "js/app.js", "js/service-worker.js"):
+            response = client.get("/static/" + asset, secure=True)
+            body = b"".join(response.streaming_content) if response.streaming else response.content
+            assert response.status_code == 200, asset
+            assert body, asset
 from django.urls.resolvers import URLPattern, URLResolver
 
 route_contract = Path("docs/ROUTES.md").read_text()

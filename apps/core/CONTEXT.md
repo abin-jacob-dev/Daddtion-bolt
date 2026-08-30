@@ -20,7 +20,7 @@ Health must not require authentication. The service worker may cache static shel
 
 ## Implementation state
 
-Database-aware health/offline routes, PWA manifest/install icons/service worker, theme toggle, skip-link/focus accessibility shell, context index/loader command, idempotent `seed_test_users` command, reproducible `scripts/validate.sh` gate, explicit `scripts/docker_smoke.sh` deployment probe, read-only `scripts/verify_backup.sh`, isolated `scripts/docker_restore_smoke.sh`, and CI validation/Docker smoke/restore jobs are implemented.
+Database-aware health/offline routes, PWA manifest/install icons/service worker, theme toggle, skip-link/focus accessibility shell, context index/loader command, idempotent `seed_test_users` command, WhiteNoise production static serving, reproducible `scripts/validate.sh` gate, explicit `scripts/docker_smoke.sh` deployment probe, read-only `scripts/verify_backup.sh`, isolated `scripts/docker_restore_smoke.sh`, and CI validation/Docker smoke/restore jobs are implemented.
 
 ## Validation
 
