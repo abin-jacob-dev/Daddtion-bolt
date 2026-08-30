@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Teacher Dashboard · DA{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Teacher workspace</p><h1>Dashboard</h1></div><div class="actions"><a class="button" href="{% url 'attendance:take' %}">Take attendance</a><a class="button button-primary" href="{% url 'students:create' %}">Add student</a></div></div>
+<div class="card-grid"><article class="stat-card"><span>Total students</span><strong>{{ summary.total_students }}</strong></article><article class="stat-card"><span>Active students</span><strong>{{ summary.active_students }}</strong></article><article class="stat-card"><span>Present today</span><strong>{{ summary.present_today }}</strong></article><article class="stat-card"><span>Absent today</span><strong>{{ summary.absent_today }}</strong></article></div>
+<section class="panel"><h2>Today's attendance</h2><p class="metric-large">{{ summary.attendance_today }}%</p><p class="muted">{% if summary.session %}Attendance submitted for today.{% else %}Today's attendance has not been submitted yet.{% endif %}</p><div class="actions"><a class="button" href="{% url 'reports:index' %}">View reports</a><a class="button" href="{% url 'teacher_analytics:club' %}">View analytics</a><a class="button" href="{% url 'students:list' %}">Manage students</a></div></section>
+{% endblock %}

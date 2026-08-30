@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Attendance · DA{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Teacher workspace</p><h1>Attendance</h1><p class="muted">Select only students who are absent. Everyone else is saved as present.</p></div>
+  <a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Mark club leave</a>
+</div>
+<section class="panel attendance-toolbar">
+  <form method="get" class="filter-bar"><label class="date-field">Date{{ date_form.attendance_date }}</label><button class="button" type="submit">Load date</button></form>
+  {% if session %}<p class="session-state">{% if is_leave %}Club closed{% else %}Attendance submitted at {{ session.submission_time|date:'g:i A' }}{% endif %}</p>{% endif %}
+</section>
+{% if is_leave %}
+<section class="panel leave-state"><h2>Club closed</h2><p>{{ session.leave_reason|default:'No reason provided.' }}</p><a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Edit leave reason</a></section>
+{% else %}
+<form method="post" class="panel attendance-form">{% csrf_token %}<input type="hidden" name="attendance_date" value="{{ attendance_date|date:'Y-m-d' }}"><div class="attendance-summary"><strong>{{ rows|length }} students</strong><span>Unchecked rows will be marked Present</span></div><div class="table-wrap"><table class="attendance-table"><thead><tr><th>Student</th><th>Status</th><th>Mark absent</th><th>Note</th></tr></thead><tbody>{% for row in rows %}<tr><td><strong>{{ row.student.full_name }}</strong>{% if row.student.contact_email %}<small>{{ row.student.contact_email }}</small>{% endif %}</td><td><span class="status-pill status-{{ row.status|lower }}">{{ row.status|title }}</span></td><td><label class="checkbox-label"><input type="checkbox" name="absent_student_ids" value="{{ row.student.pk }}"{% if row.status == 'ABSENT' %} checked{% endif %}> Absent</label></td><td><input name="note_{{ row.student.pk }}" value="{% if row.record %}{{ row.record.note }}{% endif %}" placeholder="Optional note"></td></tr>{% empty %}<tr><td colspan="4">No active students are eligible for this date.</td></tr>{% endfor %}</tbody></table></div><div class="actions"><button class="button button-primary" type="submit">{% if session %}Update attendance{% else %}Submit attendance{% endif %}</button><a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Club leave instead</a></div></form>
+{% endif %}
+{% endblock %}

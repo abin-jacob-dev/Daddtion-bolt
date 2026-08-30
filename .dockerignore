@@ -1,0 +1,17 @@
+.venv/
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+*.sqlite3
+media/
+staticfiles/
+backups/
+test_users_credentials.txt
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/

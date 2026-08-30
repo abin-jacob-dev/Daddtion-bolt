@@ -1,0 +1,31 @@
+services:
+  redis:
+    image: redis:7-alpine
+    profiles: ["worker"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  celery:
+    build: .
+    command: celery -A config worker -l INFO
+    env_file: .env
+    profiles: ["worker"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+
+  celery-beat:
+    build: .
+    command: celery -A config beat -l INFO
+    env_file: .env
+    profiles: ["worker"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy

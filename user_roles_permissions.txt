@@ -1,0 +1,354 @@
+DA ATTENDANCE USER ROLES AND PERMISSIONS
+=========================================
+
+Purpose
+-------
+This file documents what each application role can and cannot do. The role checks
+are enforced server-side by Django; hiding a menu item does not grant permission.
+All state-changing browser requests require CSRF protection.
+
+Roles
+-----
+1. SUPER_ADMIN
+2. TEACHER
+3. STUDENT
+
+Important implementation note
+-----------------------------
+SUPER_ADMIN and TEACHER currently share the same application dashboard,
+student-management, attendance, analytics, and reporting permissions.
+SUPER_ADMIN additionally has Django staff/superuser privileges when created with
+"python manage.py createsuperuser". This gives access to Django admin and model
+permissions. A TEACHER is not automatically a Django superuser.
+
+
+============================================================
+SUPER_ADMIN
+============================================================
+
+Account meaning
+---------------
+A SUPER_ADMIN is a privileged club administrator. It can perform all current
+teacher-facing application operations and can access Django admin when the
+account has is_staff=True and is_superuser=True.
+
+Can do in the application
+-------------------------
+- Log in with email and password.
+- Log out.
+- Access the role-aware home redirect.
+- Open the teacher dashboard.
+- View live attendance/club metrics for the current day.
+- View the complete student list.
+- Search students by name.
+- Filter students by active or inactive status.
+- Use student list pagination.
+- Create student profiles.
+- Create a student login account while creating a student profile.
+- Set the student's email and password during account provisioning.
+- View student details.
+- Edit student profile information.
+- Update a linked student's email address.
+- Reset a linked student's password through the student management form.
+- Create a linked student account when a student profile does not have one.
+- Upload supported student profile photos: JPG, JPEG, PNG, or WEBP.
+- Deactivate students using the soft-deactivation workflow.
+- Reactivate previously deactivated students.
+- Preserve and view historical attendance for deactivated students.
+- Open the attendance-taking page.
+- Select an attendance date.
+- Submit attendance for eligible students.
+- Edit an existing attendance session for the same date.
+- Mark selected eligible students absent.
+- Add attendance notes for students.
+- Mark all other eligible students present automatically.
+- Mark a date as club leave with an optional reason.
+- View club analytics.
+- View daily attendance chart data.
+- View monthly attendance trend chart data.
+- View present/absent breakdown totals.
+- View most-absent rankings.
+- View the shared leaderboard.
+- Select leaderboard periods: this month, last month, this year, or all time.
+- View teacher report tables.
+- Filter reports by date range.
+- Export reports as CSV, XLSX, or PDF.
+- View analytics for a specific student from the teacher analytics area.
+
+Django admin capabilities
+-------------------------
+When the account is created as a true Django superuser, it can access the Django
+admin site and manage registered models according to Django admin permissions.
+This includes management of users, roles, staff flags, active status, groups,
+permissions, student profiles, attendance records/sessions, notifications, and
+other registered application data.
+
+The SUPER_ADMIN role value alone is not the same as Django's is_superuser flag.
+Use "python manage.py createsuperuser" or the admin permission fields when a
+real Django superuser is required.
+
+Cannot do / restrictions
+------------------------
+- Cannot use student-only pages as a student unless the account itself has role
+  STUDENT; the application does not switch role based on intent.
+- Cannot bypass server-side permission checks by changing URLs or form fields.
+- Attendance still follows the same data rules as TEACHER.
+- Club leave does not create attendance records.
+- A deactivated student is excluded from new attendance by default, although
+  historical attendance remains available.
+- Production credentials must not be copied from the local test credentials file.
+
+
+============================================================
+TEACHER
+============================================================
+
+Account meaning
+---------------
+A TEACHER manages students, attendance, club leave, analytics, leaderboards,
+and reports for the dance club.
+
+Can do in the application
+-------------------------
+- Log in with email and password.
+- Log out.
+- Access the role-aware home redirect.
+- Open the teacher dashboard.
+- View live attendance/club metrics for the current day.
+- View, search, filter, and paginate the student list.
+- Create student profiles and optional student login accounts.
+- Set student email addresses and passwords during provisioning.
+- View student details.
+- Edit student profile data and linked login details.
+- Reset a linked student's password through the student management form.
+- Create a linked student account for an existing profile.
+- Upload supported profile photos: JPG, JPEG, PNG, or WEBP.
+- Soft-deactivate students.
+- Reactivate students.
+- Preserve historical attendance when a student is deactivated.
+- Open the attendance-taking page.
+- Submit or edit one attendance session per date.
+- Mark selected eligible students absent.
+- Add attendance notes.
+- Treat all other eligible active students as present automatically.
+- Mark club leave and provide an optional reason.
+- View club analytics.
+- View daily chart data.
+- View monthly trend chart data.
+- View present/absent breakdown data.
+- View the most-absent ranking.
+- View the shared leaderboard for supported periods.
+- View and filter teacher reports.
+- Export teacher reports as CSV, XLSX, or PDF.
+- View analytics for a specific student from the teacher analytics area.
+
+Cannot do / restrictions
+------------------------
+- Cannot access student-only pages such as the student dashboard, own attendance,
+  own calendar, own analytics, or own report.
+- Cannot access Django admin unless separately granted is_staff/admin access.
+- Cannot make another account a SUPER_ADMIN through the normal student form.
+- Cannot use client-side changes to bypass role checks.
+- Cannot create attendance records for students who are not eligible on that date,
+  except existing historical session students are preserved when editing.
+- Cannot make club leave count as a working attendance day.
+- Cannot delete historical attendance through the normal student deactivation flow.
+
+
+============================================================
+STUDENT
+============================================================
+
+Account meaning
+---------------
+A STUDENT has read-only access to their own attendance, analytics, reports,
+calendar, and the shared leaderboard.
+
+Can do in the application
+-------------------------
+- Log in with email and password.
+- Log out.
+- Access the role-aware home redirect.
+- Open the student dashboard.
+- View their own attendance summary.
+- View their own attendance history.
+- View their own month-grid attendance calendar.
+- Navigate between calendar months.
+- View their own analytics for the current year.
+- View their own attendance report.
+- View the shared leaderboard.
+- Select supported leaderboard periods: this month, last month, this year,
+  or all time.
+- Use the public offline fallback page and PWA shell behavior where available.
+
+Student data visibility
+-----------------------
+- Student attendance history is filtered to the authenticated user's linked
+  StudentProfile.
+- Student analytics are calculated only for that linked profile.
+- Student reports contain only that student's records.
+- Student calendar data contains only that student's attendance state.
+- Students cannot request another student's records by changing a URL parameter.
+- Server-side role and object isolation checks apply even if a student manually
+  enters a teacher or another student's URL.
+
+Cannot do / restrictions
+------------------------
+- Cannot access the teacher dashboard.
+- Cannot list, search, filter, create, edit, deactivate, or reactivate students.
+- Cannot submit or edit attendance.
+- Cannot mark club leave.
+- Cannot access teacher club analytics pages or chart-data endpoints.
+- Cannot view most-absent teacher rankings.
+- Cannot view teacher report tables.
+- Cannot export CSV, XLSX, or PDF teacher reports.
+- Cannot access another student's dashboard, analytics, calendar, history, or report.
+- Cannot change their role through the application.
+- Cannot access Django admin unless separately granted staff permissions, which is
+  not part of normal student provisioning.
+
+
+============================================================
+PUBLIC AND AUTHENTICATED ACCESS
+============================================================
+
+Public routes
+-------------
+- GET /login/                         Email/password login page.
+- GET /accounts/google/login/         Google OAuth entry point, if configured.
+- GET /offline/                       Public PWA offline fallback.
+- GET /                               Redirects unauthenticated users to login.
+
+Authenticated common action
+----------------------------
+- POST /logout/                       Any authenticated user can log out.
+
+Role-aware home redirect
+------------------------
+- SUPER_ADMIN and TEACHER -> /teacher/
+- STUDENT -> /student/
+
+
+============================================================
+ROUTE ACCESS SUMMARY
+============================================================
+
+Teacher/admin routes: SUPER_ADMIN and TEACHER
+----------------------------------------------
+- /teacher/
+- /teacher/students/
+- /teacher/students/new/
+- /teacher/students/<id>/
+- /teacher/students/<id>/edit/
+- /teacher/students/<id>/deactivate/
+- /teacher/students/<id>/reactivate/
+- /teacher/attendance/
+- /teacher/attendance/leave/
+- /teacher/analytics/
+- /teacher/analytics/daily.json
+- /teacher/analytics/monthly.json
+- /teacher/analytics/breakdown.json
+- /teacher/analytics/most-absent/
+- /teacher/reports/
+- /teacher/reports/export/
+
+Shared route: SUPER_ADMIN, TEACHER, STUDENT
+---------------------------------------------
+- /leaderboard/
+
+Student-only routes: STUDENT
+----------------------------
+- /student/
+- /student/attendance/
+- /student/attendance/calendar/
+- /student/analytics/
+- /student/reports/
+
+Django admin
+------------
+- Intended for Django staff/superuser accounts.
+- A SUPER_ADMIN created with createsuperuser has admin access.
+- TEACHER and STUDENT roles do not automatically receive Django admin access.
+
+
+Django route matrix
+-------------------
+
+Public/authentication routes:
+- GET `/login/` — `accounts:login` — public email/password login.
+- POST `/logout/` — `accounts:logout` — any authenticated role.
+- GET `/accounts/google/login/` — allauth Google OAuth entry point — public.
+- GET `/` — `accounts:home` — public/authenticated role-aware redirect.
+- GET `/health/` — `core:health` — public database-aware health status.
+- GET `/offline/` — `core:offline` — public offline fallback.
+
+SUPER_ADMIN and TEACHER routes:
+- GET `/teacher/` — `accounts:teacher_dashboard` — teacher metrics.
+- GET `/teacher/students/` — `students:list` — search/filter students.
+- GET/POST `/teacher/students/new/` — `students:create` — create student/profile login.
+- GET `/teacher/students/<int:pk>/` — `students:detail` — view student detail.
+- GET/POST `/teacher/students/<int:pk>/edit/` — `students:update` — edit student.
+- POST `/teacher/students/<int:pk>/deactivate/` — `students:deactivate` — soft deactivate.
+- POST `/teacher/students/<int:pk>/reactivate/` — `students:reactivate` — reactivate.
+- GET/POST `/teacher/attendance/` — `attendance:take` — submit/edit attendance.
+- GET/POST `/teacher/attendance/leave/` — `attendance:club_leave` — mark club leave.
+- GET `/teacher/analytics/` — `teacher_analytics:club` — club analytics page.
+- GET `/teacher/analytics/daily.json` — `teacher_analytics:daily_chart_data` — daily chart data.
+- GET `/teacher/analytics/monthly.json` — `teacher_analytics:monthly_chart_data` — monthly chart data.
+- GET `/teacher/analytics/breakdown.json` — `teacher_analytics:breakdown_data` — totals.
+- GET `/teacher/analytics/most-absent/` — `teacher_analytics:most_absent` — absence ranking.
+- GET `/teacher/analytics/students/<int:pk>/` — `teacher_analytics:student` — analytics for one student.
+- GET `/teacher/reports/` — `reports:index` — report table/filtering.
+- GET `/teacher/reports/export/` — `reports:export` — CSV/XLSX/PDF export.
+
+SUPER_ADMIN, TEACHER, and STUDENT:
+- GET `/leaderboard/` — `analytics:leaderboard` — shared leaderboard.
+
+STUDENT-only routes:
+- GET `/student/` — `accounts:student_dashboard` — own dashboard.
+- GET `/student/attendance/` — `student_attendance:my_attendance` — own history.
+- GET `/student/attendance/calendar/` — `student_attendance:calendar` — own calendar.
+- GET `/student/analytics/` — `student_analytics:my_analytics` — own analytics.
+- GET `/student/reports/` — `student_reports:my_report` — own report.
+
+All POST endpoints are protected by server-side role checks and CSRF protection.
+
+
+============================================================
+ATTENDANCE AND DATA RULES APPLYING TO PRIVILEGED ROLES
+============================================================
+
+- Working days are submitted ATTENDANCE sessions in the requested range.
+- CLUB_LEAVE sessions are excluded from working-day, present-day, absent-day,
+  and percentage calculations.
+- For a submitted session, every active eligible student receives exactly one
+  attendance record.
+- Selected absent student IDs become ABSENT.
+- All other eligible students become PRESENT.
+- A student is eligible when active and joined by the attendance date.
+- Inactive students remain historically queryable but are excluded from new
+  attendance by default.
+- A student's membership denominator begins on date_of_joining.
+- Missing historical records are not silently treated as present.
+- Attendance writes and student lifecycle changes are transactional.
+- Attendance notifications are optional and controlled by NOTIFICATIONS_ENABLED.
+- Notification failures are logged/recorded and do not invalidate a committed
+  attendance write.
+
+
+============================================================
+LOCAL TEST ACCOUNTS
+============================================================
+
+The local test accounts are generated by:
+
+    python manage.py seed_test_users
+
+Their credentials are stored separately in:
+
+    test_users_credentials.txt
+
+That credentials file is ignored by Git and Docker and should never contain
+production credentials.
+
+Last updated: local application permission contract

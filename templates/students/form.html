@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · DA{% endblock %}
+{% block content %}<section class="panel narrow"><p class="eyebrow">Student management</p><h1>{{ title }}</h1><form method="post" enctype="multipart/form-data" class="stack-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label>{{ field.label }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</label>{% endfor %}<div class="actions"><button class="button button-primary" type="submit">Save student</button><a class="button" href="{% url 'students:list' %}">Cancel</a></div></form></section>{% endblock %}

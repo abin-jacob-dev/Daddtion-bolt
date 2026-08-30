@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Analytics · DA{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Teacher workspace</p><h1>Club analytics</h1></div><div class="actions"><a class="button" href="{% url 'analytics:leaderboard' %}">Leaderboard</a><a class="button" href="{% url 'teacher_analytics:most_absent' %}">Most absent</a></div></div>
+<div class="card-grid"><article class="stat-card"><span>Present records</span><strong>{{ breakdown.present }}</strong></article><article class="stat-card"><span>Absent records</span><strong>{{ breakdown.absent }}</strong></article><article class="stat-card"><span>Present rate</span><strong>{{ breakdown.present_percentage }}%</strong></article><article class="stat-card"><span>Absent rate</span><strong>{{ breakdown.absent_percentage }}%</strong></article></div>
+<section class="panel chart-panel"><h2>Daily attendance percentage</h2><canvas id="dailyAttendanceChart" height="100"></canvas></section>
+<section class="panel chart-panel"><h2>Monthly trend</h2><canvas id="monthlyAttendanceChart" height="100"></canvas></section>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
+const drawChart = (element, labels, values, label) => new Chart(document.getElementById(element), {type: "line", data: {labels, datasets: [{label, data: values, borderColor: "#111", backgroundColor: "#111", tension: .25}]}, options: {responsive: true, scales: {y: {min: 0, max: 100}}}});
+fetch("{% url 'teacher_analytics:daily_chart_data' %}").then(r => r.json()).then(p => drawChart("dailyAttendanceChart", p.data.map(x => x.date), p.data.map(x => x.percentage), "Attendance %"));
+fetch("{% url 'teacher_analytics:monthly_chart_data' %}?year={{ current_year }}&month={{ current_month }}").then(r => r.json()).then(p => drawChart("monthlyAttendanceChart", p.data.map(x => x.date), p.data.map(x => x.percentage), "Monthly attendance %"));
+</script>
+{% endblock %}

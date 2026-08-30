@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}Club Leave · DA{% endblock %}
+{% block content %}<section class="panel narrow"><p class="eyebrow">Teacher workspace</p><h1>Mark club leave</h1><p class="muted">This creates a closed-day marker and no attendance records. Leave is excluded from percentages.</p><form method="post" class="stack-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}<div class="actions"><button class="button button-primary" type="submit">Save club leave</button><a class="button" href="{% url 'attendance:take' %}?date={{ form.leave_date.value|default:'' }}">Cancel</a></div></form></section>{% endblock %}

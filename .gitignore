@@ -1,0 +1,15 @@
+.venv/
+.env
+.env.*
+!.env.example
+*.sqlite3
+media/
+staticfiles/
+backups/
+test_users_credentials.txt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
