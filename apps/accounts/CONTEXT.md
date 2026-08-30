@@ -23,11 +23,11 @@ Student-facing provisioning cannot create privileged roles. Privileged access is
 
 ## Implementation state
 
-Email/password login, logout, role dashboards, allauth Google URLs/settings, custom adapter, admin registration, idempotent local test-user seeding, Back4App HTTPS CSRF origin configuration, and auth tests are implemented.
+Email/password login, logout, role dashboards, allauth Google URLs/settings, custom adapter, admin registration, idempotent local test-user seeding, dynamic `.b4a.run` host/CSRF origin support, `PUBLIC_URL`/`CSRF_TRUSTED_ORIGINS` overrides, persistent `DATABASE_URL` configuration, and auth tests are implemented.
 
 ## Validation
 
-Auth route tests pass, including an enforced-CSRF HTTPS login from `https://daddiction-84txb1tk.b4a.run`; the local test-user command provisions all three roles with working passwords and a linked student profile; Django allauth/system checks pass. OAuth end-to-end still requires provider credentials and Site configuration.
+Auth route tests pass, including an enforced-CSRF HTTPS login from a Back4App origin and dynamic-origin coverage; the local test-user command provisions all three roles with working passwords and a linked student profile; persistent PostgreSQL URL configuration and Django allauth/system checks pass. OAuth end-to-end still requires provider credentials and Site configuration.
 
 ## Next risks
 

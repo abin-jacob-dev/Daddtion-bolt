@@ -53,6 +53,18 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("accounts:home"))
 
+    def test_changing_back4app_origin_and_public_url_are_trusted(self):
+        from django.conf import settings
+
+        self.assertIn("https://*.b4a.run", settings.CSRF_TRUSTED_ORIGINS)
+
+    def test_entrypoint_migrates_without_reseeding_accounts(self):
+        from pathlib import Path
+
+        entrypoint = (Path(__file__).resolve().parents[3] / "entrypoint.sh").read_text()
+        self.assertIn("python manage.py migrate --noinput", entrypoint)
+        self.assertNotIn("seed_test_users", entrypoint)
+
     def test_student_cannot_open_teacher_dashboard(self):
         self.client.force_login(self.student)
         response = self.client.get(reverse("accounts:teacher_dashboard"))

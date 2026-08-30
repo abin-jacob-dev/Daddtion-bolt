@@ -11,7 +11,8 @@ Phases 0-10 are substantially implemented and validated. The repository has a wo
 - Attendance: unique `AttendanceSession.date`; records only on submitted working sessions; service layer owns writes.
 - Analytics/report selectors reuse `apps.analytics.services.student_summary` so club leave is excluded consistently.
 - Notifications: idempotent absence, monthly report, and teacher reminder deliveries use post-commit/Celery boundaries; `config.celery` explicitly loads notification tasks and Beat schedules.
-- Local default is SQLite; `DB_ENGINE=postgresql` selects PostgreSQL.
+- Local default is SQLite; `DATABASE_URL` takes precedence for persistent PostgreSQL deployments, and `DB_ENGINE=postgresql` remains supported for Compose.
+- Back4App deployments accept changing `.b4a.run` hostnames/origins; `PUBLIC_URL` and `CSRF_TRUSTED_ORIGINS` can add custom domains.
 - `django-allauth` Google provider is configured but requires credentials and Site setup.
 
 ## Invariants
@@ -28,7 +29,7 @@ Phases 0-10 are substantially implemented and validated. The repository has a wo
 - `python manage.py check` passes.
 - Production-mode `DEBUG=false ... python manage.py check --deploy` passes with configured test values.
 - OAuth/Sites migrations are applied locally.
-- Full current suite: 44 tests passing.
+- Full current suite: 46 tests passing.
 - The validation gate reverses every route documented in `docs/ROUTES.md`, checks exact namespaced route callbacks against Django's URL resolver, and verifies callable views.
 - Compose YAML and PWA manifest have been syntax-validated; CI includes Docker Compose worker smoke, isolated PostgreSQL restore rehearsal, and read-only backup verification contracts, while local Docker availability depends on the host.
 

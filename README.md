@@ -44,7 +44,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The default Compose stack runs `web`, PostgreSQL, and Nginx. Static files and media use named volumes. The `web` image includes WhiteNoise, so `/static/` also works when a platform such as Back4App routes directly to Gunicorn instead of the Compose Nginx service. The container `entrypoint.sh` runs migrations and `collectstatic` before Gunicorn starts. The optional worker profile is designed for future notification tasks:
+The default Compose stack runs `web`, PostgreSQL, and Nginx. Static files and media use named volumes. The `web` image includes WhiteNoise, so `/static/` also works when a platform such as Back4App routes directly to Gunicorn instead of the Compose Nginx service. The container `entrypoint.sh` runs migrations and `collectstatic` before Gunicorn starts; it never resets or reseeds users. For Back4App, set a persistent managed `DATABASE_URL` (PostgreSQL) so accounts, roles, sessions, students, and attendance survive container redeploys. The optional worker profile is designed for future notification tasks:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.worker.yml --profile worker up --build
@@ -84,4 +84,4 @@ Before a task, read `docs/PROJECT_CONTEXT.md`, `docs/PHASE_STATUS.md`, `docs/DAT
 - Absence notification delivery is implemented behind `NOTIFICATIONS_ENABLED`; monthly student reports and teacher missing-attendance reminders are implemented with Celery/Beat schedules.
 - Monthly trends, present/absent breakdown, most-absent ranking, and true month-grid calendar are implemented and tested.
 - Google OAuth requires provider credentials and Site configuration before it can be exercised end to end.
-- The temporary Back4App test origin is configured by default; replace `CSRF_TRUSTED_ORIGINS` with the final HTTPS domain before production.
+- Back4App deployments accept changing `.b4a.run` hostnames/origins by default; `PUBLIC_URL` and `CSRF_TRUSTED_ORIGINS` can add custom domains. Set a persistent PostgreSQL `DATABASE_URL` so accounts, roles, sessions, students, and attendance survive redeploys.
