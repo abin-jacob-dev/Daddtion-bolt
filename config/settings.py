@@ -14,7 +14,12 @@ if not DEBUG and SECRET_KEY == "dev-only-change-me":
 
 default_allowed_hosts = "*" if DEBUG else "localhost,127.0.0.1"
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", default_allowed_hosts).split(",") if host.strip()]
-CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+default_csrf_trusted_origins = "https://daddiction-84txb1tk.b4a.run"
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", default_csrf_trusted_origins).split(",")
+    if origin.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",

@@ -84,3 +84,4 @@ Before a task, read `docs/PROJECT_CONTEXT.md`, `docs/PHASE_STATUS.md`, `docs/DAT
 - Absence notification delivery is implemented behind `NOTIFICATIONS_ENABLED`; monthly student reports and teacher missing-attendance reminders are implemented with Celery/Beat schedules.
 - Monthly trends, present/absent breakdown, most-absent ranking, and true month-grid calendar are implemented and tested.
 - Google OAuth requires provider credentials and Site configuration before it can be exercised end to end.
+- The temporary Back4App test origin is configured by default; replace `CSRF_TRUSTED_ORIGINS` with the final HTTPS domain before production.

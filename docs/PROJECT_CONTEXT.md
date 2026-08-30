@@ -28,7 +28,7 @@ Phases 0-10 are substantially implemented and validated. The repository has a wo
 - `python manage.py check` passes.
 - Production-mode `DEBUG=false ... python manage.py check --deploy` passes with configured test values.
 - OAuth/Sites migrations are applied locally.
-- Full current suite: 43 tests passing.
+- Full current suite: 44 tests passing.
 - The validation gate reverses every route documented in `docs/ROUTES.md`, checks exact namespaced route callbacks against Django's URL resolver, and verifies callable views.
 - Compose YAML and PWA manifest have been syntax-validated; CI includes Docker Compose worker smoke, isolated PostgreSQL restore rehearsal, and read-only backup verification contracts, while local Docker availability depends on the host.
 

@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.models import User, UserRole
@@ -19,6 +19,39 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(response.url, reverse("accounts:home"))
         follow = self.client.get(reverse("accounts:home"))
         self.assertRedirects(follow, reverse("accounts:teacher_dashboard"))
+
+    def test_login_accepts_back4app_https_origin(self):
+        from django.test import Client, override_settings
+
+        client = Client(enforce_csrf_checks=True)
+        with override_settings(
+            DEBUG=False,
+            ALLOWED_HOSTS=["daddiction-84txb1tk.b4a.run"],
+            CSRF_TRUSTED_ORIGINS=["https://daddiction-84txb1tk.b4a.run"],
+            SECURE_SSL_REDIRECT=False,
+        ):
+            login_page = client.get(
+                reverse("accounts:login"),
+                secure=True,
+                HTTP_HOST="daddiction-84txb1tk.b4a.run",
+                HTTP_ORIGIN="https://daddiction-84txb1tk.b4a.run",
+            )
+            csrf_token = login_page.cookies["csrftoken"].value
+            response = client.post(
+                reverse("accounts:login"),
+                {
+                    "username": "teacher@example.com",
+                    "password": "password-123",
+                    "csrfmiddlewaretoken": csrf_token,
+                },
+                secure=True,
+                HTTP_HOST="daddiction-84txb1tk.b4a.run",
+                HTTP_ORIGIN="https://daddiction-84txb1tk.b4a.run",
+                HTTP_REFERER="https://daddiction-84txb1tk.b4a.run/login/",
+            )
+        self.assertEqual(login_page.status_code, 200)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("accounts:home"))
 
     def test_student_cannot_open_teacher_dashboard(self):
         self.client.force_login(self.student)

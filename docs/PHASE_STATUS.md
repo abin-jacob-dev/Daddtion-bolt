@@ -19,8 +19,8 @@
 - `python manage.py check`: pass.
 - Production settings `check --deploy`: pass with test values.
 - `makemigrations --check --dry-run`: no changes.
-- Full current Django suite: 43 tests pass.
-- Every documented application route reverses successfully; exact namespaced callable-view checks, role-isolation route coverage, and real student/attendance/club-leave/lifecycle POST workflows pass.
+- Full current Django suite: 44 tests pass.
+- Every documented application route reverses successfully; exact namespaced callable-view checks, role-isolation route coverage, real student/attendance/club-leave/lifecycle POST workflows, and Back4App HTTPS login CSRF coverage pass.
 - OAuth/Sites migrations applied.
 - Compose/workflow YAML, manifest, Docker smoke script, read-only backup verifier, Celery task/Beat contracts, and isolated restore script parse and validate successfully; GitHub Actions runs Docker smoke plus restore rehearsal, while local Docker image/restore execution remains pending because Docker is unavailable.
 
