@@ -18,9 +18,11 @@ default_csrf_trusted_origins = "https://daddiction-84txb1tk.b4a.run"
 configured_csrf_trusted_origins = os.getenv("CSRF_TRUSTED_ORIGINS", "").strip()
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in (configured_csrf_trusted_origins or default_csrf_trusted_origins).split(",")
+    for origin in configured_csrf_trusted_origins.split(",")
     if origin.strip()
 ]
+if default_csrf_trusted_origins not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(default_csrf_trusted_origins)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
