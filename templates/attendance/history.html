@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Attendance History · Daddiction{% endblock %}
+{% block header_title %}History{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-2xl font-bold tracking-tight">Attendance History</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">Review submitted attendance sessions and club leave.</p>
+  </div>
+
+  <form method="get" class="flex flex-col gap-3 sm:flex-row">
+    <div class="relative flex-1">
+      <i data-lucide="search" width="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      <input class="input pl-10" name="q" value="{{ query }}" placeholder="Search by leave reason…">
+    </div>
+    <select class="input w-auto" name="status">
+      <option value="all"{% if status == 'all' %} selected{% endif %}>All status</option>
+      <option value="SUBMITTED"{% if status == 'SUBMITTED' %} selected{% endif %}>Submitted</option>
+      <option value="CLUB_LEAVE"{% if status == 'CLUB_LEAVE' %} selected{% endif %}>Club leave</option>
+    </select>
+    <button class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" type="submit">Filter</button>
+  </form>
+
+  <div class="space-y-2">
+    {% for session in sessions %}
+      <div class="card flex flex-wrap items-center justify-between gap-3 py-4">
+        <div class="flex items-center gap-4">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl {% if session.status == 'CLUB_LEAVE' %}bg-amber-100 text-amber-600 dark:bg-amber-900/30{% else %}bg-green-100 text-green-600 dark:bg-green-900/30{% endif %}">
+            <i data-lucide="{% if session.status == 'CLUB_LEAVE' %}calendar-off{% else %}history{% endif %}" width="20"></i>
+          </div>
+          <div>
+            <p class="font-semibold">{{ session.date|date:'F j, Y' }}</p>
+            <p class="text-xs text-gray-400">{{ session.submission_time|date:'M j, Y · g:i A' }}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+          {% if session.status == 'CLUB_LEAVE' %}
+            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">Club leave</span>
+            <span class="text-gray-500 dark:text-neutral-400">{{ session.leave_reason|default:'No reason provided' }}</span>
+            <a class="rounded-lg px-2 py-1 font-medium hover:bg-gray-100 dark:hover:bg-neutral-800" href="{% url 'attendance:club_leave' %}?date={{ session.date|date:'Y-m-d' }}">Edit</a>
+          {% else %}
+            <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-400">Submitted</span>
+            <span class="text-gray-500 dark:text-neutral-400">{{ session.records.count }} records</span>
+            <button type="button" class="rounded-lg px-2 py-1 font-medium hover:bg-gray-100 dark:hover:bg-neutral-800" data-open-attendance-modal="{{ session.pk }}">Edit</button>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if session.status == 'SUBMITTED' %}
+        <div id="attendance-modal-{{ session.pk }}" class="attendance-modal fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="attendance-modal-title-{{ session.pk }}">
+          <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-900 text-neutral-100 shadow-2xl">
+            <div class="flex shrink-0 items-center justify-between gap-4 border-b border-neutral-800 px-6 py-5">
+              <div>
+                <p class="mb-1 text-xs font-medium uppercase tracking-wider text-neutral-500">Attendance session</p>
+                <h3 id="attendance-modal-title-{{ session.pk }}" class="text-xl font-semibold">Edit Attendance — {{ session.date|date:'M j, Y' }}</h3>
+              </div>
+              <button type="button" class="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-800 hover:text-white" data-close-attendance-modal="{{ session.pk }}" aria-label="Close edit attendance dialog">
+                <i data-lucide="x" width="20"></i>
+              </button>
+            </div>
+
+            <form method="post" class="flex min-h-0 flex-1 flex-col attendance-edit-form">
+              {% csrf_token %}
+              <input type="hidden" name="session_id" value="{{ session.pk }}">
+              <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                <div class="mb-3 hidden grid-cols-[minmax(0,1fr)_7rem_minmax(12rem,16rem)] items-center gap-4 px-4 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 sm:grid">
+                  <span>Student</span>
+                  <span class="text-center">Status</span>
+                  <span>Note</span>
+                </div>
+                <div class="space-y-3">
+                  {% for record in session.records.all %}
+                    <div class="grid grid-cols-1 items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950/40 px-4 py-4 transition hover:border-neutral-700 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(12rem,16rem)] sm:gap-4">
+                      <div class="flex min-w-0 items-center gap-3">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-black">{{ record.student.full_name|slice:':1'|upper }}</div>
+                        <span class="truncate text-sm font-medium">{{ record.student.full_name }}</span>
+                      </div>
+                      <button type="button" class="modal-attendance-toggle w-full rounded-full px-3 py-2 text-xs font-semibold transition hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-white/30 {% if record.status == 'ABSENT' %}bg-red-900/50 text-red-300{% else %}bg-emerald-900/60 text-emerald-300{% endif %}" aria-pressed="{% if record.status == 'ABSENT' %}true{% else %}false{% endif %}">
+                        <span data-modal-attendance-label>{% if record.status == 'ABSENT' %}Absent{% else %}Present{% endif %}</span>
+                      </button>
+                      <input type="hidden" name="absent_student_ids" value="{{ record.student.pk }}" data-modal-attendance-input{% if record.status != 'ABSENT' %} disabled{% endif %}>
+                      <label class="sr-only" for="attendance-note-{{ session.pk }}-{{ record.student.pk }}">Note for {{ record.student.full_name }}</label>
+                      <input id="attendance-note-{{ session.pk }}-{{ record.student.pk }}" class="w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-neutral-500 transition focus:border-white focus:ring-2 focus:ring-white/10" name="note_{{ record.student.pk }}" value="{{ record.note }}" placeholder="Note…">
+                    </div>
+                  {% empty %}
+                    <p class="py-6 text-center text-sm text-neutral-400">No attendance records found.</p>
+                  {% endfor %}
+                </div>
+              </div>
+              <div class="flex shrink-0 justify-end gap-3 border-t border-neutral-800 px-6 py-4">
+                <button type="button" class="rounded-xl border border-neutral-700 px-4 py-2.5 text-sm font-medium transition hover:bg-neutral-800" data-close-attendance-modal="{{ session.pk }}">Cancel</button>
+                <button type="submit" class="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    {% empty %}
+      <div class="card py-10 text-center text-sm text-gray-500">No attendance sessions found.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const setModalVisibility = (modal, isOpen) => {
+      modal.classList.toggle('hidden', !isOpen);
+      modal.classList.toggle('flex', isOpen);
+      document.body.classList.toggle('overflow-hidden', isOpen);
+    };
+
+    document.querySelectorAll('[data-open-attendance-modal]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const modal = document.getElementById(`attendance-modal-${button.dataset.openAttendanceModal}`);
+        if (modal) setModalVisibility(modal, true);
+      });
+    });
+
+    document.querySelectorAll('[data-close-attendance-modal]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const modal = document.getElementById(`attendance-modal-${button.dataset.closeAttendanceModal}`);
+        if (modal) setModalVisibility(modal, false);
+      });
+    });
+
+    document.querySelectorAll('.attendance-modal').forEach((modal) => {
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) setModalVisibility(modal, false);
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      document.querySelectorAll('.attendance-modal.flex').forEach((modal) => setModalVisibility(modal, false));
+    });
+
+    document.querySelectorAll('.modal-attendance-toggle').forEach((toggle) => {
+      const input = toggle.nextElementSibling;
+      const label = toggle.querySelector('[data-modal-attendance-label]');
+      toggle.addEventListener('click', () => {
+        const isAbsent = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(isAbsent));
+        input.disabled = !isAbsent;
+        label.textContent = isAbsent ? 'Absent' : 'Present';
+        toggle.classList.toggle('bg-emerald-900/60', !isAbsent);
+        toggle.classList.toggle('text-emerald-300', !isAbsent);
+        toggle.classList.toggle('bg-red-900/50', isAbsent);
+        toggle.classList.toggle('text-red-300', isAbsent);
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -16,7 +16,12 @@ def report_index(request):
         messages.error(request, "The start date must be before the end date.")
         start = end = None
     rows = report_students(start=start, end=end)
-    return render(request, "reports/index.html", {"rows": rows, "start": start, "end": end})
+    return render(request, "reports/index.html", {
+        "rows": rows,
+        "start": start,
+        "end": end,
+        "export_formats": [("csv", "Export CSV"), ("xlsx", "Export Excel"), ("pdf", "Export PDF")],
+    })
 
 
 @role_required(UserRole.TEACHER, UserRole.SUPER_ADMIN)
@@ -25,7 +30,11 @@ def report_export(request):
     start = parse_report_date(request.GET.get("from"))
     end = parse_report_date(request.GET.get("to"))
     if start and end and start > end:
-        return render(request, "reports/index.html", {"rows": [], "error": "Invalid date range."}, status=400)
+        return render(request, "reports/index.html", {
+            "rows": [],
+            "error": "Invalid date range.",
+            "export_formats": [("csv", "Export CSV"), ("xlsx", "Export Excel"), ("pdf", "Export PDF")],
+        }, status=400)
     rows = report_students(start=start, end=end)
     try:
         return export_response(
@@ -35,7 +44,11 @@ def report_export(request):
             end=end,
         )
     except ValueError:
-        return render(request, "reports/index.html", {"rows": rows, "error": "Unsupported export format."}, status=400)
+        return render(request, "reports/index.html", {
+            "rows": rows,
+            "error": "Unsupported export format.",
+            "export_formats": [("csv", "Export CSV"), ("xlsx", "Export Excel"), ("pdf", "Export PDF")],
+        }, status=400)
 
 
 @role_required(UserRole.STUDENT)

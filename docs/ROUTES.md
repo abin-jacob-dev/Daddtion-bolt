@@ -17,6 +17,8 @@
 | POST | `/teacher/students/<int:pk>/delete/` | `students:hard_delete` | Teacher/admin | Permanently delete inactive student and associated history |
 | GET/POST | `/teacher/attendance/` | `attendance:take` | Teacher/admin | Submit/edit absent-only attendance |
 | GET/POST | `/teacher/attendance/leave/` | `attendance:club_leave` | Teacher/admin | Mark club leave |
+| GET | `/teacher/attendance/history/` | `attendance:history` | Teacher/admin | Review attendance sessions |
+| GET | `/teacher/attendance/calendar/` | `attendance:calendar` | Teacher/admin | Monthly attendance calendar |
 | GET | `/teacher/analytics/` | `teacher_analytics:club` | Teacher/admin | Club analytics page |
 | GET | `/teacher/analytics/daily.json` | `teacher_analytics:daily_chart_data` | Teacher/admin | Chart.js daily payload |
 | GET | `/teacher/analytics/monthly.json` | `teacher_analytics:monthly_chart_data` | Teacher/admin | Monthly trend Chart.js payload |

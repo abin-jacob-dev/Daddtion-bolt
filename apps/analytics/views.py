@@ -14,12 +14,21 @@ from .services import (
     daily_attendance,
     leaderboard,
     most_absent,
+    monthly_student_attendance,
     monthly_trend,
     period_bounds,
     student_history,
     student_summary,
     teacher_today_summary,
 )
+
+
+PERIOD_CHOICES = [
+    ("this_month", "This Month"),
+    ("last_month", "Last Month"),
+    ("this_year", "This Year"),
+    ("all_time", "All Time"),
+]
 
 
 @role_required(UserRole.TEACHER, UserRole.SUPER_ADMIN)
@@ -43,6 +52,7 @@ def leaderboard_view(request):
     return render(request, "analytics/leaderboard.html", {
         "rows": leaderboard(period),
         "period": period,
+        "period_choices": PERIOD_CHOICES,
     })
 
 
@@ -78,6 +88,24 @@ def monthly_chart_data(request):
 
 @role_required(UserRole.TEACHER, UserRole.SUPER_ADMIN)
 @require_GET
+def monthly_student_chart_data(request):
+    today = date.today()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+        if month not in range(1, 13):
+            raise ValueError
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Invalid month"}, status=400)
+    return JsonResponse({
+        "data": monthly_student_attendance(year, month),
+        "year": year,
+        "month": month,
+    })
+
+
+@role_required(UserRole.TEACHER, UserRole.SUPER_ADMIN)
+@require_GET
 def breakdown_data(request):
     return JsonResponse(attendance_breakdown())
 
@@ -90,6 +118,7 @@ def most_absent_view(request):
     return render(request, "analytics/most_absent.html", {
         "rows": most_absent(period),
         "period": period,
+        "period_choices": PERIOD_CHOICES,
     })
 
 

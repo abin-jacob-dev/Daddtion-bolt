@@ -64,6 +64,7 @@ class AuthenticationFlowTests(TestCase):
         entrypoint = (Path(__file__).resolve().parents[3] / "entrypoint.sh").read_text()
         self.assertIn("python manage.py migrate --noinput", entrypoint)
         self.assertIn('if [ "${SEED_TEST_USERS:-false}" = "true" ]', entrypoint)
+        self.assertIn('0.0.0.0:${PORT:-8000}', entrypoint)
         self.assertIn("python manage.py seed_test_users", entrypoint)
         self.assertIn("/tmp/daddiction-test-users-credentials.txt", entrypoint)
 

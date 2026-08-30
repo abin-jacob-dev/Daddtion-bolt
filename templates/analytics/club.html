@@ -1,13 +1,154 @@
 {% extends 'base.html' %}
-{% block title %}Analytics · DA{% endblock %}
+{% block title %}Analytics · Daddiction{% endblock %}
+{% block header_title %}Analytics{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">Teacher workspace</p><h1>Club analytics</h1></div><div class="actions"><a class="button" href="{% url 'analytics:leaderboard' %}">Leaderboard</a><a class="button" href="{% url 'teacher_analytics:most_absent' %}">Most absent</a></div></div>
-<div class="card-grid"><article class="stat-card"><span>Present records</span><strong>{{ breakdown.present }}</strong></article><article class="stat-card"><span>Absent records</span><strong>{{ breakdown.absent }}</strong></article><article class="stat-card"><span>Present rate</span><strong>{{ breakdown.present_percentage }}%</strong></article><article class="stat-card"><span>Absent rate</span><strong>{{ breakdown.absent_percentage }}%</strong></article></div>
-<section class="panel chart-panel"><h2>Daily attendance percentage</h2><canvas id="dailyAttendanceChart" height="100"></canvas></section>
-<section class="panel chart-panel"><h2>Monthly trend</h2><canvas id="monthlyAttendanceChart" height="100"></canvas></section>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
-const drawChart = (element, labels, values, label) => new Chart(document.getElementById(element), {type: "line", data: {labels, datasets: [{label, data: values, borderColor: "#111", backgroundColor: "#111", tension: .25}]}, options: {responsive: true, scales: {y: {min: 0, max: 100}}}});
-fetch("{% url 'teacher_analytics:daily_chart_data' %}").then(r => r.json()).then(p => drawChart("dailyAttendanceChart", p.data.map(x => x.date), p.data.map(x => x.percentage), "Attendance %"));
-fetch("{% url 'teacher_analytics:monthly_chart_data' %}?year={{ current_year }}&month={{ current_month }}").then(r => r.json()).then(p => drawChart("monthlyAttendanceChart", p.data.map(x => x.date), p.data.map(x => x.percentage), "Monthly attendance %"));
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 class="text-2xl font-bold tracking-tight">Club Analytics</h2>
+      <p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">Overall attendance trends and insights</p>
+    </div>
+    <div class="flex gap-2">
+      <a class="rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-medium dark:border-neutral-700" href="{% url 'analytics:leaderboard' %}">Leaderboard</a>
+      <a class="rounded-xl bg-black px-3.5 py-2.5 text-sm font-medium text-white dark:bg-white dark:text-black" href="{% url 'teacher_analytics:most_absent' %}">Most absent</a>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    {% include 'partials/stat.html' with label='Present records' value=breakdown.present icon='circle-check' color='text-green-500' %}
+    {% include 'partials/stat.html' with label='Absent records' value=breakdown.absent icon='circle-x' color='text-red-500' %}
+    {% include 'partials/stat.html' with label='Present rate' value=breakdown.present_percentage|add:'%' icon='trending-up' %}
+    {% include 'partials/stat.html' with label='Absent rate' value=breakdown.absent_percentage|add:'%' icon='activity' %}
+  </div>
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="card"><h3 class="mb-4 text-sm font-semibold">Daily Attendance Percentage</h3><canvas id="dailyAttendanceChart" height="150"></canvas></section>
+    <section class="card"><h3 class="mb-4 text-sm font-semibold">Monthly Attendance Trend</h3><canvas id="monthlyAttendanceChart" height="150"></canvas></section>
+  </div>
+  <section class="card">
+    <h3 class="mb-4 text-sm font-semibold">Monthly Student Attendance</h3>
+    <canvas id="monthlyStudentAttendanceChart" height="130"></canvas>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const analyticsCharts = [];
+
+  function analyticsChartTheme() {
+    const dark = document.documentElement.classList.contains('dark');
+    return {
+      text: dark ? '#ffffff' : '#111111',
+      grid: dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(17, 17, 17, 0.12)',
+      line: dark ? '#ffffff' : '#111111'
+    };
+  }
+
+  function applyAnalyticsChartTheme(chart) {
+    const colors = analyticsChartTheme();
+    if (chart.config.type === 'line') {
+      chart.data.datasets.forEach((dataset) => {
+        dataset.borderColor = colors.line;
+        dataset.backgroundColor = colors.line;
+        dataset.pointBackgroundColor = colors.line;
+        dataset.pointBorderColor = colors.line;
+      });
+    }
+    chart.options.plugins.legend.labels.color = colors.text;
+    chart.options.scales.x.ticks.color = colors.text;
+    chart.options.scales.x.grid.color = colors.grid;
+    chart.options.scales.y.ticks.color = colors.text;
+    chart.options.scales.y.grid.color = colors.grid;
+    chart.update('none');
+  }
+
+  function drawAnalyticsChart(id, data, label) {
+    const colors = analyticsChartTheme();
+    const chart = new Chart(document.getElementById(id), {
+      type: 'line',
+      data: {
+        labels: data.map((point) => point.date),
+        datasets: [{
+          label,
+          data: data.map((point) => point.percentage),
+          borderColor: colors.line,
+          backgroundColor: colors.line,
+          pointBackgroundColor: colors.line,
+          pointBorderColor: colors.line,
+          tension: 0.25
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: colors.text } } },
+        scales: {
+          x: { ticks: { color: colors.text }, grid: { color: colors.grid } },
+          y: { min: 0, max: 100, ticks: { color: colors.text }, grid: { color: colors.grid } }
+        }
+      }
+    });
+    analyticsCharts.push(chart);
+  }
+
+  function studentBarColor(percentage) {
+    if (percentage < 40) return '#ef4444';
+    if (percentage <= 80) return '#f59e0b';
+    return '#22c55e';
+  }
+
+  function drawMonthlyStudentChart(data) {
+    const colors = analyticsChartTheme();
+    const chart = new Chart(document.getElementById('monthlyStudentAttendanceChart'), {
+      type: 'bar',
+      data: {
+        labels: data.map((student) => student.name),
+        datasets: [{
+          label: 'Present days',
+          data: data.map((student) => student.present_days),
+          backgroundColor: data.map((student) => studentBarColor(student.percentage)),
+          borderColor: data.map((student) => studentBarColor(student.percentage)),
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 48
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: colors.text } },
+          tooltip: {
+            callbacks: {
+              label: (context) => {
+                const student = data[context.dataIndex];
+                return `Present: ${student.present_days}/${student.working_days} days (${student.percentage}%)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: colors.text }, grid: { color: colors.grid } },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'Days', color: colors.text },
+            ticks: { color: colors.text, precision: 0 },
+            grid: { color: colors.grid }
+          }
+        }
+      }
+    });
+    analyticsCharts.push(chart);
+  }
+
+  fetch("{% url 'teacher_analytics:daily_chart_data' %}")
+    .then((response) => response.json())
+    .then((payload) => drawAnalyticsChart('dailyAttendanceChart', payload.data, 'Daily attendance %'));
+  fetch("{% url 'teacher_analytics:monthly_chart_data' %}?year={{ current_year }}&month={{ current_month }}")
+    .then((response) => response.json())
+    .then((payload) => drawAnalyticsChart('monthlyAttendanceChart', payload.data, 'Monthly attendance %'));
+  fetch("{% url 'teacher_analytics:monthly_student_chart_data' %}?year={{ current_year }}&month={{ current_month }}")
+    .then((response) => response.json())
+    .then((payload) => drawMonthlyStudentChart(payload.data));
+
+  new MutationObserver(() => analyticsCharts.forEach(applyAnalyticsChartTheme))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 </script>
 {% endblock %}

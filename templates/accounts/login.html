@@ -1,18 +1,6 @@
 {% extends 'base.html' %}
 {% load socialaccount %}
-{% block title %}Login · DA Attendance{% endblock %}
+{% block title %}Sign in · Daddiction{% endblock %}
 {% block content %}
-<section class="auth-card">
-  <p class="eyebrow">Daddiction Dance Club</p>
-  <h1>Welcome back</h1>
-  <p class="muted">Sign in to manage or view attendance.</p>
-  <form method="post" class="stack-form">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    {% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
-    <button class="button button-primary" type="submit">Sign in</button>
-  </form>
-  <div class="oauth-divider"><span>or</span></div>
-  <a class="button oauth-button" href="{% provider_login_url 'google' %}">Continue with Google</a>
-</section>
+<div class="relative flex min-h-screen items-center justify-center p-4"><button onclick="toggleTheme()" class="absolute right-4 top-4 rounded-xl border border-gray-200 p-2.5 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800"><i data-lucide="moon" width="18"></i></button><div class="w-full max-w-sm"><div class="mb-8 flex flex-col items-center"><div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-black dark:bg-white"><i data-lucide="users" width="24" class="text-white dark:text-black"></i></div><h1 class="text-2xl font-bold tracking-tight">Daddiction</h1><p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">Attendance Management System</p></div><div class="card"><h2 class="mb-1 text-lg font-semibold">Welcome back</h2><p class="mb-5 text-sm text-gray-500 dark:text-neutral-400">Sign in to your account</p><form method="post" class="space-y-4">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div><label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}</div>{% endfor %}<button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200">Sign in</button></form>{% provider_login_url 'google' as google_url %}<a href="{{ google_url }}" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800">Continue with Google</a><p class="mt-5 text-center text-sm text-gray-500 dark:text-neutral-400">Need an account? <a href="{% url 'account_signup' %}" class="font-medium text-black underline dark:text-white">Sign up</a></p></div></div></div>
 {% endblock %}

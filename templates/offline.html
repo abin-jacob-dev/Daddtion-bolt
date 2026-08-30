@@ -1,5 +1,1 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DA Attendance</title><meta name="theme-color" content="#111111"></head>
-<body><h1>DA Attendance</h1><p>You are offline. Reconnect to continue.</p></body>
-</html>
+{% extends 'base.html' %}{% block title %}Offline · Daddiction{% endblock %}{% block content %}<div id="main-content" class="flex min-h-screen items-center justify-center p-4"><div class="card max-w-md text-center"><i data-lucide="wifi-off" width="32" class="mx-auto mb-4"></i><h1 class="text-xl font-bold">You are offline</h1><p class="mt-2 text-sm text-gray-500 dark:text-neutral-400">Reconnect to continue using Daddiction Attendance.</p></div></div>{% endblock %}

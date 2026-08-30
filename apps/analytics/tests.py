@@ -14,6 +14,7 @@ from .services import (
     leaderboard,
     most_absent,
     monthly_trend,
+    monthly_student_attendance,
     student_month_grid,
     student_summary,
 )
@@ -94,7 +95,28 @@ class AnalyticsServiceTests(TestCase):
             ],
         )
 
-    def test_most_absent_orders_by_absent_days(self):
+    def test_monthly_student_attendance_returns_days_and_percentages(self):
+        rows = monthly_student_attendance(2026, 8)
+        self.assertEqual(
+            rows,
+            [
+                {
+                    "name": "Athul",
+                    "present_days": 1,
+                    "absent_days": 1,
+                    "working_days": 2,
+                    "percentage": 50.0,
+                },
+                {
+                    "name": "Rahul",
+                    "present_days": 2,
+                    "absent_days": 0,
+                    "working_days": 2,
+                    "percentage": 100.0,
+                },
+            ],
+        )
+
         rows = most_absent("all_time")
         self.assertEqual(rows[0]["student"], self.student)
         self.assertEqual(rows[0]["absent_days"], 1)
@@ -105,9 +127,15 @@ class AnalyticsServiceTests(TestCase):
             reverse("teacher_analytics:monthly_chart_data"),
             {"year": 2026, "month": 8},
         )
+        monthly_students = self.client.get(
+            reverse("teacher_analytics:monthly_student_chart_data"),
+            {"year": 2026, "month": 8},
+        )
         breakdown = self.client.get(reverse("teacher_analytics:breakdown_data"))
         self.assertEqual(monthly.status_code, 200)
+        self.assertEqual(monthly_students.status_code, 200)
         self.assertEqual(len(monthly.json()["data"]), 2)
+        self.assertEqual(monthly_students.json()["data"][0]["percentage"], 50.0)
         self.assertEqual(breakdown.json()["absent"], 1)
 
     def test_student_calendar_is_month_grid_and_isolated(self):

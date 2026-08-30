@@ -1,17 +1,101 @@
 {% extends 'base.html' %}
-{% block title %}Attendance · DA{% endblock %}
+{% block title %}Take Attendance · Daddiction{% endblock %}
+{% block header_title %}Take Attendance{% endblock %}
+
 {% block content %}
-<div class="page-heading">
-  <div><p class="eyebrow">Teacher workspace</p><h1>Attendance</h1><p class="muted">Select only students who are absent. Everyone else is saved as present.</p></div>
-  <a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Mark club leave</a>
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 class="text-2xl font-bold tracking-tight">Take Attendance</h2>
+      <p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">All active students are present by default — click a status to mark a student absent.</p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <form method="get" class="flex items-end gap-2">
+        <div><label class="label" for="id_attendance_date">Date</label>{{ date_form.attendance_date }}</div>
+        <button class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" type="submit">Load</button>
+      </form>
+      <a href="{% url 'attendance:club_leave' %}" class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium dark:border-neutral-700">Club Leave</a>
+    </div>
+  </div>
+
+  {% if is_leave %}
+    <div class="card flex items-center gap-3 border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20">
+      <i data-lucide="calendar-off" width="22" class="text-amber-600"></i>
+      <p class="text-sm font-medium text-amber-800 dark:text-amber-300">Club leave: {{ session.leave_reason|default:'No reason provided.' }}</p>
+    </div>
+  {% else %}
+    <div class="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2.5 text-sm text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+      <i data-lucide="info" width="16"></i>Students are Present by default. Click a status to change it to Absent.
+    </div>
+    <form method="post" class="card overflow-hidden p-0">
+      {% csrf_token %}
+      <input type="hidden" name="attendance_date" value="{{ attendance_date|date:'Y-m-d' }}">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-400 dark:border-neutral-800">
+              <th class="px-5 py-3 font-medium">Student</th>
+              <th class="px-5 py-3 text-center font-medium">Status</th>
+              <th class="px-5 py-3 font-medium">Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr class="border-b border-gray-200 last:border-0 hover:bg-gray-50 dark:border-neutral-800 dark:hover:bg-neutral-800/50">
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-xs font-semibold text-white dark:bg-white dark:text-black">{{ row.student.full_name|slice:':1'|upper }}</div>
+                    <span class="font-medium">{{ row.student.full_name }}</span>
+                  </div>
+                </td>
+                <td class="px-5 py-3 text-center">
+                  <button
+                    type="button"
+                    class="attendance-toggle inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-black/20 dark:focus:ring-white/30 {% if row.status == 'ABSENT' %}bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400{% else %}bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400{% endif %}"
+                    data-student-id="{{ row.student.pk }}"
+                    aria-pressed="{% if row.status == 'ABSENT' %}true{% else %}false{% endif %}"
+                  >
+                    <span data-attendance-label>{% if row.status == 'ABSENT' %}Absent{% else %}Present{% endif %}</span>
+                  </button>
+                  <input type="hidden" name="absent_student_ids" value="{{ row.student.pk }}" data-attendance-input{% if row.status != 'ABSENT' %} disabled{% endif %}>
+                </td>
+                <td class="px-5 py-3"><input class="input max-w-[240px] py-1.5 text-xs" name="note_{{ row.student.pk }}" value="{% if row.record %}{{ row.record.note }}{% endif %}" placeholder="Add note…"></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="px-5 py-8 text-center text-gray-500">No active students found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-end border-t border-gray-200 p-4 dark:border-neutral-800">
+        <button class="rounded-xl bg-black px-4 py-2.5 text-sm font-medium text-white dark:bg-white dark:text-black" type="submit">Submit Attendance</button>
+      </div>
+    </form>
+  {% endif %}
 </div>
-<section class="panel attendance-toolbar">
-  <form method="get" class="filter-bar"><label class="date-field">Date{{ date_form.attendance_date }}</label><button class="button" type="submit">Load date</button></form>
-  {% if session %}<p class="session-state">{% if is_leave %}Club closed{% else %}Attendance submitted at {{ session.submission_time|date:'g:i A' }}{% endif %}</p>{% endif %}
-</section>
-{% if is_leave %}
-<section class="panel leave-state"><h2>Club closed</h2><p>{{ session.leave_reason|default:'No reason provided.' }}</p><a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Edit leave reason</a></section>
-{% else %}
-<form method="post" class="panel attendance-form">{% csrf_token %}<input type="hidden" name="attendance_date" value="{{ attendance_date|date:'Y-m-d' }}"><div class="attendance-summary"><strong>{{ rows|length }} students</strong><span>Unchecked rows will be marked Present</span></div><div class="table-wrap"><table class="attendance-table"><thead><tr><th>Student</th><th>Status</th><th>Mark absent</th><th>Note</th></tr></thead><tbody>{% for row in rows %}<tr><td><strong>{{ row.student.full_name }}</strong>{% if row.student.contact_email %}<small>{{ row.student.contact_email }}</small>{% endif %}</td><td><span class="status-pill status-{{ row.status|lower }}">{{ row.status|title }}</span></td><td><label class="checkbox-label"><input type="checkbox" name="absent_student_ids" value="{{ row.student.pk }}"{% if row.status == 'ABSENT' %} checked{% endif %}> Absent</label></td><td><input name="note_{{ row.student.pk }}" value="{% if row.record %}{{ row.record.note }}{% endif %}" placeholder="Optional note"></td></tr>{% empty %}<tr><td colspan="4">No active students are eligible for this date.</td></tr>{% endfor %}</tbody></table></div><div class="actions"><button class="button button-primary" type="submit">{% if session %}Update attendance{% else %}Submit attendance{% endif %}</button><a class="button" href="{% url 'attendance:club_leave' %}?date={{ attendance_date|date:'Y-m-d' }}">Club leave instead</a></div></form>
-{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.attendance-toggle').forEach((toggle) => {
+      const input = toggle.nextElementSibling;
+      const label = toggle.querySelector('[data-attendance-label]');
+      toggle.addEventListener('click', () => {
+        const isAbsent = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(isAbsent));
+        input.disabled = !isAbsent;
+        label.textContent = isAbsent ? 'Absent' : 'Present';
+        toggle.classList.toggle('bg-green-100', !isAbsent);
+        toggle.classList.toggle('text-green-700', !isAbsent);
+        toggle.classList.toggle('dark:bg-green-900/40', !isAbsent);
+        toggle.classList.toggle('dark:text-green-400', !isAbsent);
+        toggle.classList.toggle('bg-red-100', isAbsent);
+        toggle.classList.toggle('text-red-700', isAbsent);
+        toggle.classList.toggle('dark:bg-red-900/40', isAbsent);
+        toggle.classList.toggle('dark:text-red-400', isAbsent);
+      });
+    });
+  });
+</script>
 {% endblock %}

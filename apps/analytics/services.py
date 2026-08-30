@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.attendance.models import (
+    AttendanceRecord,
     AttendanceRecordStatus,
     AttendanceSession,
     AttendanceSessionStatus,
@@ -128,6 +129,38 @@ def attendance_breakdown(start=None, end=None):
 def monthly_trend(year, month):
     start, end = month_bounds(year, month)
     return daily_attendance(start, end)
+
+
+def monthly_student_attendance(year, month):
+    """Return each student's attendance totals and percentage for a month."""
+    start, end = month_bounds(year, month)
+    sessions = submitted_sessions(start, end)
+    students = StudentProfile.objects.filter(
+        date_of_joining__lte=end,
+    ).order_by("full_name", "id")
+    rows = []
+    for student in students:
+        student_sessions = sessions.filter(date__gte=student.date_of_joining)
+        working_days = student_sessions.count()
+        present_days = AttendanceRecord.objects.filter(
+            attendance_session__in=student_sessions,
+            student=student,
+            status=AttendanceRecordStatus.PRESENT,
+        ).count()
+        absent_days = AttendanceRecord.objects.filter(
+            attendance_session__in=student_sessions,
+            student=student,
+            status=AttendanceRecordStatus.ABSENT,
+        ).count()
+        percentage = round((present_days / working_days) * 100, 1) if working_days else 0
+        rows.append({
+            "name": student.full_name,
+            "present_days": present_days,
+            "absent_days": absent_days,
+            "working_days": working_days,
+            "percentage": percentage,
+        })
+    return rows
 
 
 def student_history(student, start=None, end=None):

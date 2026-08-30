@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Daddiction Attendance Management System" />
+  <title>Daddiction Attendance Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: { ink: '#111111' }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-font-smoothing: antialiased; }
+    body { font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11'; }
+    .card { border: 1px solid rgb(229 231 235); border-radius: 1rem; background: white; padding: 1.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / .03); }
+    .dark .card { border-color: rgb(38 38 38); background: rgb(23 23 23); }
+    .input { width: 100%; border: 1px solid rgb(229 231 235); border-radius: .75rem; background: white; padding: .65rem .875rem; font-size: .875rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .input:focus { border-color: #111; box-shadow: 0 0 0 3px rgb(17 17 17 / .08); }
+    .dark .input { border-color: rgb(64 64 64); background: rgb(23 23 23); color: white; }
+    .dark .input:focus { border-color: white; box-shadow: 0 0 0 3px rgb(255 255 255 / .12); }
+    .label { display: block; margin-bottom: .375rem; font-size: .875rem; font-weight: 500; color: rgb(55 65 81); }
+    .dark .label { color: rgb(212 212 216); }
+    .bar { min-height: .15rem; border-radius: .5rem .5rem 0 0; background: #111; transition: height .2s; }
+    .dark .bar { background: white; }
+    .calendar-day { min-height: 5.5rem; border-right: 1px solid rgb(229 231 235); border-bottom: 1px solid rgb(229 231 235); padding: .5rem; }
+    .dark .calendar-day { border-color: rgb(38 38 38); }
+    .calendar-day:nth-child(7n) { border-right: 0; }
+    .toast { animation: slide-in .2s ease-out; }
+    @keyframes slide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 1023px) { .calendar-day { min-height: 4.5rem; } }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-900 dark:bg-neutral-950 dark:text-neutral-100">
+  <div id="app"></div>
+  <script>if (!location.hash) location.hash = '#/teacher/dashboard';</script>
+  <div id="toast-root" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
+
+  <script>
+    const students = [
+      { id: 1, name: 'Aarav Sharma', email: 'aarav@example.com', phone: '+91 98765 43210', joined: 'Jan 12, 2024', active: true },
+      { id: 2, name: 'Maya Patel', email: 'maya@example.com', phone: '+91 98221 34567', joined: 'Feb 04, 2024', active: true },
+      { id: 3, name: 'Rohan Mehta', email: 'rohan@example.com', phone: '+91 97654 11223', joined: 'Mar 18, 2024', active: true },
+      { id: 4, name: 'Ishita Nair', email: 'ishita@example.com', phone: '+91 99123 45678', joined: 'Apr 02, 2024', active: true },
+      { id: 5, name: 'Kabir Singh', email: 'kabir@example.com', phone: '+91 98989 00112', joined: 'May 27, 2024', active: false },
+      { id: 6, name: 'Ananya Rao', email: 'ananya@example.com', phone: '+91 90000 11223', joined: 'Jun 15, 2024', active: true }
+    ];
+    const sessions = [
+      { date: 'Mar 12, 2025', status: 'Submitted', reason: '' },
+      { date: 'Mar 11, 2025', status: 'Submitted', reason: '' },
+      { date: 'Mar 10, 2025', status: 'Club Leave', reason: 'Public holiday' },
+      { date: 'Mar 08, 2025', status: 'Submitted', reason: '' },
+      { date: 'Mar 07, 2025', status: 'Submitted', reason: '' },
+      { date: 'Mar 06, 2025', status: 'Submitted', reason: '' },
+      { date: 'Mar 05, 2025', status: 'Submitted', reason: '' }
+    ];
+    const navItems = [
+      ['teacher/dashboard', 'Dashboard', 'layout-dashboard'],
+      ['teacher/students', 'Students', 'users'],
+      ['teacher/attendance', 'Take Attendance', 'clipboard-check'],
+      ['teacher/history', 'History', 'history'],
+      ['teacher/analytics', 'Analytics', 'bar-chart-3'],
+      ['teacher/calendar', 'Calendar', 'calendar-days'],
+      ['teacher/leaderboard', 'Leaderboard', 'trophy'],
+      ['teacher/reports', 'Reports', 'file-text']
+    ];
+    let currentRoute = routeFromHash();
+    let filter = 'all';
+    let search = '';
+    let absent = new Set([3]);
+    let theme = localStorage.getItem('daddiction-theme') || 'light';
+
+    function routeFromHash() {
+      return location.hash.replace(/^#\/?/, '') || 'login';
+    }
+    function isAuthRoute() { return currentRoute === 'login' || currentRoute === 'signup'; }
+    function navigate(route) { location.hash = '/' + route; }
+    function icon(name, size = 18, extra = '') { return `<i data-lucide="${name}" width="${size}" height="${size}" class="${extra}"></i>`; }
+    function initials(name) { return name.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase(); }
+    function avatar(name, size = 'h-9 w-9') { return `<div class="${size} flex shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-semibold text-white dark:bg-white dark:text-black">${initials(name)}</div>`; }
+    function badge(text, tone = 'default') {
+      const colors = { default: 'bg-gray-100 text-gray-700 dark:bg-neutral-800 dark:text-neutral-300', success: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400', warning: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', danger: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', info: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' };
+      return `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${colors[tone]}">${text}</span>`;
+    }
+    function button(text, options = {}) {
+      const { variant = 'primary', size = 'md', iconName = '', onClick = '', disabled = false, type = 'button', classes = '' } = options;
+      const styles = { primary: 'bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200', secondary: 'border border-gray-200 bg-white hover:bg-gray-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800', ghost: 'hover:bg-gray-100 dark:hover:bg-neutral-800' };
+      const sizes = { sm: 'px-3 py-2 text-xs', md: 'px-4 py-2.5 text-sm', lg: 'px-5 py-3 text-sm' };
+      return `<button type="${type}" ${onClick ? `onclick="${onClick}"` : ''} ${disabled ? 'disabled' : ''} class="inline-flex items-center justify-center gap-2 rounded-xl font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles[variant]} ${sizes[size]} ${classes}">${iconName ? icon(iconName, size === 'sm' ? 15 : 18) : ''}${text}</button>`;
+    }
+    function shell(title, content) {
+      const active = currentRoute;
+      return `<div class="min-h-screen"><aside id="desktop-sidebar" class="fixed left-0 top-0 z-30 hidden h-screen w-64 border-r border-gray-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:block">${sidebar()}</aside><div id="mobile-nav" class="fixed inset-0 z-50 hidden lg:hidden"><div class="absolute inset-0 bg-black/40" onclick="closeMobileNav()"></div><aside class="absolute left-0 top-0 h-full w-64 border-r border-gray-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">${sidebar(true)}</aside></div><div class="lg:pl-64"><header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-200 bg-white/85 px-4 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/85 lg:px-8"><div class="flex items-center gap-3"><button class="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-neutral-800 lg:hidden" onclick="openMobileNav()">${icon('menu', 20)}</button><h1 class="text-base font-semibold">${title}</h1></div><button class="rounded-xl border border-gray-200 p-2.5 transition hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800" onclick="toggleTheme()">${icon(theme === 'dark' ? 'sun' : 'moon', 18)}</button></header><main class="p-4 lg:p-8">${content}</main></div></div>`;
+    }
+    function sidebar(mobile = false) {
+      return `<div class="flex h-full flex-col"><div class="flex h-16 items-center gap-2.5 px-5"><div class="flex h-9 w-9 items-center justify-center rounded-xl bg-black dark:bg-white">${icon('users', 18, 'text-white dark:text-black')}</div><div><p class="text-sm font-bold leading-tight">Daddiction</p><p class="text-xs text-gray-500 dark:text-neutral-400">Attendance System</p></div>${mobile ? `<button onclick="closeMobileNav()" class="ml-auto rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-neutral-800">${icon('x', 18)}</button>` : ''}</div><nav class="flex-1 space-y-1 px-3 py-4">${navItems.map(([route, label, ico]) => { const selected = currentRoute === route; return `<button onclick="navigate('${route}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${selected ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-gray-600 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-800'}">${icon(ico, 18)}${label}${selected ? icon('chevron-right', 16, 'ml-auto') : ''}</button>`; }).join('')}</nav><div class="border-t border-gray-200 p-3 dark:border-neutral-800"><div class="flex items-center gap-3 px-2 py-2">${avatar('Alex Morgan', 'h-9 w-9')}<div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">alex@example.com</p><p class="text-xs capitalize text-gray-500 dark:text-neutral-400">teacher</p></div></div><button onclick="navigate('login')" class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-800">${icon('log-out', 18)}Sign out</button></div></div>`;
+    }
+    function pageHeading(title, description, right = '') { return `<div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-2xl font-bold tracking-tight">${title}</h2><p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">${description}</p></div>${right}</div>`; }
+    function stat(label, value, ico, sub = '', color = '') { return `<div class="card"><div class="flex items-center justify-between"><p class="text-sm font-medium text-gray-500 dark:text-neutral-400">${label}</p>${icon(ico, 18, color || 'text-gray-400')}</div><p class="mt-2 text-3xl font-bold tracking-tight">${value}</p>${sub ? `<p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">${sub}</p>` : ''}</div>`; }
+
+    function authPage(signup = false) {
+      return `<div class="relative flex min-h-screen items-center justify-center p-4"><button onclick="toggleTheme()" class="absolute right-4 top-4 rounded-xl border border-gray-200 p-2.5 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800">${icon(theme === 'dark' ? 'sun' : 'moon', 18)}</button><div class="w-full max-w-sm"><div class="mb-8 flex flex-col items-center"><div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-black dark:bg-white">${icon('users', 24, 'text-white dark:text-black')}</div><h1 class="text-2xl font-bold tracking-tight">Daddiction</h1><p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">Attendance Management System</p></div><div class="card"><h2 class="mb-1 text-lg font-semibold">${signup ? 'Create your account' : 'Welcome back'}</h2><p class="mb-5 text-sm text-gray-500 dark:text-neutral-400">${signup ? 'Sign up to get started' : 'Sign in to your account'}</p><form onsubmit="event.preventDefault(); navigate('teacher/dashboard'); showToast('${signup ? 'Account created' : 'Welcome back'}');" class="space-y-4"><div><label class="label">Email</label><input class="input" type="email" required placeholder="you@example.com"></div><div><label class="label">Password</label><input class="input" type="password" required minlength="6" placeholder="••••••••"></div>${signup ? '<div><label class="label">Confirm Password</label><input class="input" type="password" required minlength="6" placeholder="••••••••"></div>' : ''}${button(signup ? 'Create account' : 'Sign in', { type: 'submit', classes: 'w-full' })}</form><p class="mt-5 text-center text-sm text-gray-500 dark:text-neutral-400">${signup ? 'Already have an account?' : "Don't have an account?"} <a href="#/${signup ? '' : 'signup'}" class="font-medium text-black underline dark:text-white">${signup ? 'Sign in' : 'Sign up'}</a></p></div></div></div>`;
+    }
+
+    function dashboard() {
+      const months = [['Oct', 68], ['Nov', 79], ['Dec', 73], ['Jan', 86], ['Feb', 81], ['Mar', 92]];
+      return shell('Dashboard', `<div class="space-y-6">${pageHeading('Welcome back', 'alex@example.com · Here\'s your club overview for today', '<p class="text-sm text-gray-500 dark:text-neutral-400">March 12, 2025</p>')}<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">${button('Add Student', { variant: 'secondary', iconName: 'user-plus', onClick: "navigate('teacher/students')", classes: 'flex-col gap-2 py-4 text-xs' })}${button('Take Attendance', { variant: 'secondary', iconName: 'clipboard-check', onClick: "navigate('teacher/attendance')", classes: 'flex-col gap-2 py-4 text-xs' })}${button('Mark Club Leave', { variant: 'secondary', iconName: 'calendar-off', onClick: "navigate('teacher/attendance')", classes: 'flex-col gap-2 py-4 text-xs' })}${button('View Reports', { variant: 'secondary', iconName: 'file-text', onClick: "navigate('teacher/reports')", classes: 'flex-col gap-2 py-4 text-xs' })}</div><div class="grid grid-cols-2 gap-4 lg:grid-cols-4">${stat('Total Students', '24', 'users', '22 active')}${stat('Present Today', '20', 'circle-check', '', 'text-green-500')}${stat('Absent Today', '2', 'circle-x', '', 'text-red-500')}${stat("Today's %", '91%', 'trending-up', 'Submitted')}</div><div class="card flex items-center gap-3 border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20">${icon('calendar-off', 22, 'text-amber-600')}<p class="text-sm font-medium text-amber-800 dark:text-amber-300">Tomorrow is scheduled as a Club Leave day. No attendance is required.</p></div><div class="card"><h3 class="mb-4 text-sm font-semibold">Monthly Attendance Trend</h3><div class="flex items-end gap-3">${months.map(([m, pct]) => `<div class="flex flex-1 flex-col items-center gap-2"><div class="flex h-32 w-full items-end justify-center"><div class="bar w-full max-w-[2.5rem]" style="height:${pct}%" title="${pct}%"></div></div><span class="text-xs text-gray-500 dark:text-neutral-400">${m}</span><span class="text-xs font-semibold">${pct}%</span></div>`).join('')}</div></div><div class="card"><div class="mb-4 flex items-center justify-between"><h3 class="text-sm font-semibold">Recent Attendance</h3>${button('View all', { variant: 'ghost', size: 'sm', onClick: "navigate('teacher/history')" })}</div><div class="space-y-2">${sessions.slice(0, 5).map(s => `<div class="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 dark:border-neutral-800"><div class="flex items-center gap-3"><span class="text-sm font-medium">${s.date}</span>${badge(s.status, s.status === 'Club Leave' ? 'warning' : 'success')}</div>${s.reason ? `<span class="truncate text-sm text-gray-500 dark:text-neutral-400">${s.reason}</span>` : ''}</div>`).join('')}</div></div></div>`);
+    }
+
+    function studentsPage() {
+      const shown = students.filter(s => (filter === 'all' || (filter === 'active' && s.active) || (filter === 'inactive' && !s.active)) && (s.name + s.email).toLowerCase().includes(search.toLowerCase()));
+      return shell('Students', `<div class="space-y-6">${pageHeading('Students', 'Add, edit, and manage club members', button('Add Student', { iconName: 'user-plus', onClick: 'openStudentModal()' }))}<div class="flex flex-col gap-3 sm:flex-row"><div class="relative flex-1">${icon('search', 18, 'absolute left-3 top-1/2 -translate-y-1/2 text-gray-400')}<input class="input pl-10" value="${search}" oninput="search=this.value; render()" placeholder="Search by name or email…"></div><div class="flex gap-2">${['all', 'active', 'inactive'].map(f => `<button onclick="filter='${f}'; render()" class="rounded-xl border px-3.5 py-2.5 text-sm font-medium capitalize transition ${filter === f ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-black' : 'border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800'}">${f}</button>`).join('')}</div></div><div class="card overflow-hidden p-0"><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-400 dark:border-neutral-800"><th class="px-5 py-3 font-medium">Student</th><th class="hidden px-5 py-3 font-medium md:table-cell">Contact</th><th class="hidden px-5 py-3 font-medium lg:table-cell">Joined</th><th class="px-5 py-3 font-medium">Status</th><th class="px-5 py-3 text-right font-medium">Actions</th></tr></thead><tbody>${shown.map(s => `<tr class="border-b border-gray-200 last:border-0 hover:bg-gray-50 dark:border-neutral-800 dark:hover:bg-neutral-800/50"><td class="px-5 py-3"><div class="flex items-center gap-3">${avatar(s.name)}<div><p class="font-medium">${s.name}</p><p class="text-xs text-gray-400">${s.email}</p></div></div></td><td class="hidden px-5 py-3 text-gray-500 dark:text-neutral-400 md:table-cell">${s.phone}</td><td class="hidden px-5 py-3 text-gray-500 dark:text-neutral-400 lg:table-cell">${s.joined}</td><td class="px-5 py-3">${badge(s.active ? 'Active' : 'Inactive', s.active ? 'success' : 'default')}</td><td class="px-5 py-3"><div class="flex justify-end gap-1"><button onclick="showToast('Edit form opened')" class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-neutral-700">${icon('pencil', 16)}</button><button onclick="toggleStudent(${s.id})" class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-neutral-700">${icon(s.active ? 'user-minus' : 'user-check', 16)}</button></div></td></tr>`).join('')}</tbody></table></div></div></div>`);
+    }
+
+    function attendancePage() {
+      const active = students.filter(s => s.active);
+      return shell('Take Attendance', `<div class="space-y-6">${pageHeading('Take Attendance', 'All active students are present by default — mark only those who are absent', `<div class="flex flex-wrap items-center gap-2"><input type="date" value="2025-03-12" class="input w-auto">${button('Club Leave', { variant: 'secondary', iconName: 'calendar-off', onClick: "showToast('Club leave modal opened')" })}</div>`)}<div class="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2.5 text-sm text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">${icon('info', 16)}Attendance is ready to submit for March 12, 2025.</div><div class="card overflow-hidden p-0"><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-400 dark:border-neutral-800"><th class="px-5 py-3 font-medium">Student</th><th class="px-5 py-3 text-center font-medium">Status</th><th class="px-5 py-3 font-medium">Note</th></tr></thead><tbody>${active.map(s => { const isAbsent = absent.has(s.id); return `<tr class="border-b border-gray-200 last:border-0 hover:bg-gray-50 dark:border-neutral-800 dark:hover:bg-neutral-800/50"><td class="px-5 py-3"><div class="flex items-center gap-3">${avatar(s.name, 'h-8 w-8')}<span class="font-medium">${s.name}</span></div></td><td class="px-5 py-3 text-center"><button onclick="toggleAbsent(${s.id})" class="rounded-full px-3 py-1.5 text-xs font-medium ${isAbsent ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'}">${isAbsent ? 'Absent' : 'Present'}</button></td><td class="px-5 py-3"><input class="input max-w-[200px] py-1.5 text-xs" placeholder="Add note…"></td></tr>`; }).join('')}</tbody></table></div></div><div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"><div class="text-sm text-gray-500 dark:text-neutral-400"><span class="font-semibold text-gray-900 dark:text-white">${active.length - absent.size}</span> present · <span class="font-semibold text-gray-900 dark:text-white">${absent.size}</span> absent</div>${button('Submit Attendance', { onClick: "showToast('Attendance submitted successfully')" })}</div></div>`);
+    }
+
+    function historyPage() {
+      return shell('History', `<div class="space-y-6">${pageHeading('Attendance History', 'View and edit all past attendance sessions')}<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap"><div class="relative flex-1">${icon('search', 18, 'absolute left-3 top-1/2 -translate-y-1/2 text-gray-400')}<input class="input pl-10" placeholder="Search by date or reason…"></div><select class="input w-auto"><option>All Status</option><option>Submitted</option><option>Club Leave</option></select><select class="input w-auto"><option>All Months</option><option>March 2025</option><option>February 2025</option></select></div><div class="space-y-2">${sessions.map((s, i) => `<div class="card flex flex-wrap items-center justify-between gap-3 py-4"><div class="flex items-center gap-4"><div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 dark:bg-neutral-800">${icon(s.status === 'Club Leave' ? 'calendar-off' : 'history', 20, s.status === 'Club Leave' ? 'text-amber-500' : '')}</div><div><p class="font-semibold">${s.date}</p><p class="text-xs text-gray-400">Mar ${12 - i}, 2025 · 5:30 PM</p></div></div><div class="flex items-center gap-3">${badge(s.status, s.status === 'Club Leave' ? 'warning' : 'success')}${s.status !== 'Club Leave' ? button('Edit', { variant: 'ghost', size: 'sm', iconName: 'pencil', onClick: "showToast('Attendance editor opened')" }) : ''}${s.reason ? `<span class="hidden text-sm text-gray-400 sm:inline">${s.reason}</span>` : ''}</div></div>`).join('')}</div></div>`);
+    }
+
+    function analyticsPage() {
+      const points = [55, 68, 62, 78, 70, 86, 72, 91, 80, 88, 92, 84];
+      const monthly = [['Oct', 68], ['Nov', 79], ['Dec', 73], ['Jan', 86], ['Feb', 81], ['Mar', 92]];
+      return shell('Analytics', `<div class="space-y-6">${pageHeading('Club Analytics', 'Overall attendance trends and insights')}<div class="grid gap-6 lg:grid-cols-2"><div class="card"><h3 class="mb-4 text-sm font-semibold">Daily Attendance Percentage (Last 30 Days)</h3><div class="relative h-64 overflow-hidden rounded-lg bg-gray-50 p-4 dark:bg-neutral-950"><div class="absolute inset-x-4 top-1/2 border-t border-dashed border-gray-200 dark:border-neutral-800"></div><div class="absolute inset-x-4 bottom-4 flex h-44 items-end gap-2">${points.map(p => `<div class="flex-1 rounded-t bg-black/80 dark:bg-white/80" style="height:${p}%"></div>`).join('')}</div></div></div><div class="card"><h3 class="mb-4 text-sm font-semibold">Monthly Attendance Trend</h3><div class="flex h-64 items-end gap-4 rounded-lg bg-gray-50 px-5 pb-4 pt-5 dark:bg-neutral-950">${monthly.map(([m, p]) => `<div class="flex flex-1 flex-col items-center gap-2"><div class="flex h-48 w-full items-end"><div class="w-full rounded-t-lg bg-black dark:bg-white" style="height:${p}%"></div></div><span class="text-xs text-gray-500">${m}</span></div>`).join('')}</div></div><div class="card"><h3 class="mb-4 text-sm font-semibold">Present vs Absent (All Time)</h3><div class="flex h-64 items-center justify-center"><div class="relative h-48 w-48 rounded-full" style="background:conic-gradient(#22c55e 0 88%, #ef4444 88% 100%)"><div class="absolute inset-8 flex items-center justify-center rounded-full bg-white text-center dark:bg-neutral-900"><div><p class="text-2xl font-bold">88%</p><p class="text-xs text-gray-500">Present</p></div></div></div></div></div><div class="card"><h3 class="mb-4 text-sm font-semibold">Most Absent Students</h3><div class="space-y-5 pt-2">${[['Kabir Singh', 14], ['Rohan Mehta', 9], ['Ishita Nair', 6], ['Ananya Rao', 4]].map(([name, n]) => `<div><div class="mb-1 flex justify-between text-sm"><span>${name}</span><span class="font-semibold text-red-600">${n} days</span></div><div class="h-2 rounded-full bg-gray-100 dark:bg-neutral-800"><div class="h-2 rounded-full bg-red-500" style="width:${Math.min(n * 6, 100)}%"></div></div></div>`).join('')}</div></div></div></div>`);
+    }
+
+    function calendarPage() {
+      const days = Array.from({ length: 31 }, (_, i) => i + 1);
+      return shell('Calendar', `<div class="space-y-6">${pageHeading('Attendance Calendar', 'All attendance sessions and club leave days')}<div class="grid gap-4 sm:grid-cols-3">${stat('Working days this month', '20', 'calendar-check', '', 'text-green-600')}${stat('Leave days this month', '2', 'calendar-off', '', 'text-amber-600')}${stat('Total sessions', '142', 'calendar-days')}</div><div class="card"><div class="mb-5 flex items-center justify-between"><button class="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-neutral-800">${icon('chevron-left', 18)}</button><h3 class="font-semibold">March 2025</h3><button class="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-neutral-800">${icon('chevron-right', 18)}</button></div><div class="grid grid-cols-7 border-l border-t border-gray-200 dark:border-neutral-800"><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Sun</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Mon</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Tue</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Wed</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Thu</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Fri</div><div class="calendar-day min-h-0 border-b bg-gray-50 py-2 text-center text-xs font-semibold text-gray-400 dark:border-neutral-800 dark:bg-neutral-950">Sat</div>${Array.from({ length: 6 }, () => '<div class="calendar-day bg-gray-50/60 dark:bg-neutral-950/50"></div>').join('')}${days.map(d => { const leave = d === 10 || d === 24; const submitted = [3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21].includes(d); return `<div class="calendar-day"><span class="text-xs font-medium ${d === 12 ? 'flex h-6 w-6 items-center justify-center rounded-full bg-black text-white dark:bg-white dark:text-black' : ''}">${d}</span>${leave ? '<div class="mt-2 rounded-md bg-amber-100 px-1 py-1 text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">Leave</div>' : submitted ? '<div class="mt-2 rounded-md bg-green-100 px-1 py-1 text-[10px] font-medium text-green-700 dark:bg-green-900/40 dark:text-green-400">Present</div>' : ''}</div>`; }).join('')}</div></div><div class="card"><h3 class="mb-3 text-sm font-semibold">All Sessions (March 2025)</h3><div class="flex flex-wrap gap-2">${sessions.map(s => `<span class="rounded-lg px-3 py-1.5 text-xs font-medium ${s.status === 'Club Leave' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'}">${s.date.replace(', 2025', '')}</span>`).join('')}</div></div></div>`);
+    }
+
+    function leaderboardPage() {
+      const board = [['Maya Patel', 98, 1, 0, 20], ['Aarav Sharma', 94, 19, 1, 20], ['Ishita Nair', 91, 18, 2, 20], ['Ananya Rao', 86, 17, 3, 20], ['Rohan Mehta', 76, 15, 5, 20], ['Kabir Singh', 62, 12, 8, 20]];
+      return shell('Leaderboard', `<div class="space-y-6">${pageHeading('Attendance Leaderboard', 'Students ranked by attendance percentage')}<div class="flex flex-wrap gap-2">${['This Month', 'Last Month', 'This Year', 'All Time'].map((x, i) => `<button onclick="showToast('${x} selected')" class="rounded-xl border px-3.5 py-2 text-sm font-medium transition ${i === 0 ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-black' : 'border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800'}">${x}</button>`).join('')}</div><div class="space-y-2">${board.map((e, i) => `<div class="card flex items-center gap-4 py-4 ${i === 0 ? 'ring-2 ring-black dark:ring-white' : ''}"><div class="flex h-10 w-10 shrink-0 items-center justify-center">${i < 3 ? icon(i === 0 ? 'medal' : 'award', 28, i === 0 ? 'text-yellow-500' : i === 1 ? 'text-gray-400' : 'text-amber-600') : `<span class="text-lg font-bold text-gray-400">${i + 1}</span>`}</div>${avatar(e[0], 'h-10 w-10')}<div class="min-w-0 flex-1"><p class="truncate font-semibold">${e[0]}${i === 0 ? '<span class="ml-2 text-xs text-gray-400">(Top performer)</span>' : ''}</p><p class="text-xs text-gray-500 dark:text-neutral-400">${e[2]} present · ${e[3]} absent · ${e[4]} days</p></div><div class="text-right"><p class="text-2xl font-bold ${e[1] >= 75 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${e[1]}%</p></div></div>`).join('')}</div></div>`);
+    }
+
+    function reportsPage() {
+      return shell('Reports', `<div class="space-y-6">${pageHeading('Reports & Export', 'Generate and export attendance reports')}<div class="card"><label class="label">Report Type</label><div class="grid grid-cols-2 gap-2 sm:grid-cols-4">${['Overall Club', 'Monthly', 'Date Range', 'Individual'].map((x, i) => `<button onclick="selectReport(this, '${x}')" class="report-type rounded-xl border px-3 py-2.5 text-sm font-medium transition ${i === 0 ? 'selected border-black bg-black text-white dark:border-white dark:bg-white dark:text-black' : 'border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800'}">${x}</button>`).join('')}</div></div><div class="card"><div id="report-filter"><p class="text-sm text-gray-500 dark:text-neutral-400">All submitted attendance sessions will be included.</p></div><div class="mt-6 flex flex-wrap gap-3 border-t border-gray-200 pt-4 dark:border-neutral-800">${button('Export CSV', { variant: 'secondary', iconName: 'download', onClick: "exportDemo('CSV')" })}${button('Export Excel', { variant: 'secondary', iconName: 'file-spreadsheet', onClick: "exportDemo('Excel')" })}${button('Export PDF', { variant: 'secondary', iconName: 'file-down', onClick: "exportDemo('PDF')" })}</div></div><div class="card"><div class="mb-3 flex items-center gap-2">${icon('file-text', 18, 'text-gray-400')}<h3 class="text-sm font-semibold">Preview</h3></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-400 dark:border-neutral-800"><th class="py-2 font-medium">Date</th><th class="py-2 font-medium">Status</th></tr></thead><tbody>${sessions.filter(s => s.status === 'Submitted').slice(0, 5).map(s => `<tr class="border-b border-gray-200 last:border-0 dark:border-neutral-800"><td class="py-2">${s.date}</td><td class="py-2">${badge('Submitted', 'success')}</td></tr>`).join('')}</tbody></table><p class="mt-3 text-xs text-gray-400">Showing 5 of 142 sessions. Export for full data.</p></div></div></div>`);
+    }
+
+    function render() {
+      currentRoute = routeFromHash();
+      let html;
+      if (currentRoute === 'login') html = authPage(false);
+      else if (currentRoute === 'signup') html = authPage(true);
+      else if (currentRoute === 'teacher/dashboard') html = dashboard();
+      else if (currentRoute === 'teacher/students') html = studentsPage();
+      else if (currentRoute === 'teacher/attendance') html = attendancePage();
+      else if (currentRoute === 'teacher/history') html = historyPage();
+      else if (currentRoute === 'teacher/analytics') html = analyticsPage();
+      else if (currentRoute === 'teacher/calendar') html = calendarPage();
+      else if (currentRoute === 'teacher/leaderboard') html = leaderboardPage();
+      else if (currentRoute === 'teacher/reports') html = reportsPage();
+      else html = dashboard();
+      document.getElementById('app').innerHTML = html;
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      if (window.lucide) lucide.createIcons();
+    }
+    function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('daddiction-theme', theme); render(); }
+    function openMobileNav() { document.getElementById('mobile-nav')?.classList.remove('hidden'); }
+    function closeMobileNav() { document.getElementById('mobile-nav')?.classList.add('hidden'); }
+    function toggleAbsent(id) { absent.has(id) ? absent.delete(id) : absent.add(id); render(); }
+    function toggleStudent(id) { const s = students.find(x => x.id === id); if (s) { s.active = !s.active; render(); showToast(`${s.name} ${s.active ? 'activated' : 'deactivated'}`); } }
+    function openStudentModal() { showToast('Student form opened — connect this action to your backend'); }
+    function selectReport(el, type) { document.querySelectorAll('.report-type').forEach(x => x.className = x.className.replace('selected border-black bg-black text-white dark:border-white dark:bg-white dark:text-black', 'border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800')); el.className = el.className.replace('border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800', 'selected border-black bg-black text-white dark:border-white dark:bg-white dark:text-black'); const filterBox = document.getElementById('report-filter'); if (filterBox) filterBox.innerHTML = type === 'Monthly' ? '<label class="label">Month</label><input class="input w-auto" type="month" value="2025-03">' : type === 'Date Range' ? '<div class="grid gap-4 sm:grid-cols-2"><div><label class="label">Start Date</label><input class="input" type="date"></div><div><label class="label">End Date</label><input class="input" type="date" value="2025-03-12"></div></div>' : type === 'Individual' ? '<label class="label">Student</label><select class="input"><option>Select a student…</option>' + students.map(s => `<option>${s.name}</option>`).join('') + '</select>' : '<p class="text-sm text-gray-500 dark:text-neutral-400">All submitted attendance sessions will be included.</p>'; }
+    function exportDemo(type) { showToast(`${type} export prepared — connect to your export service`); }
+    function showToast(message) { const root = document.getElementById('toast-root'); const el = document.createElement('div'); el.className = 'toast flex items-center gap-2 rounded-xl bg-black px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-black'; el.innerHTML = `${icon('check', 16)}${message}`; root.appendChild(el); if (window.lucide) lucide.createIcons(); setTimeout(() => el.remove(), 3000); }
+    window.addEventListener('hashchange', () => { closeMobileNav(); render(); });
+    render();
+  </script>
+</body>
+</html>

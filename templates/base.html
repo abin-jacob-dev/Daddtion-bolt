@@ -1,34 +1,68 @@
 {% load static %}
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}DA Attendance{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <meta name="description" content="Daddiction Attendance Management System">
+  <title>{% block title %}Daddiction Attendance{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("{% static 'js/service-worker.js' %}"));
-    }
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <script defer src="{% static 'js/app.js' %}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-font-smoothing: antialiased; }
+    body { font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11'; }
+    .card { border: 1px solid rgb(229 231 235); border-radius: 1rem; background: white; padding: 1.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / .03); }
+    .dark .card { border-color: rgb(38 38 38); background: rgb(23 23 23); }
+    .input, input:not([type="checkbox"]):not([type="radio"]), select, textarea { width: 100%; border: 1px solid rgb(229 231 235); border-radius: .75rem; background: white; padding: .65rem .875rem; font-size: .875rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .input:focus, input:focus, select:focus, textarea:focus { border-color: #111; box-shadow: 0 0 0 3px rgb(17 17 17 / .08); }
+    .dark .input, .dark input:not([type="checkbox"]):not([type="radio"]), .dark select, .dark textarea { border-color: rgb(64 64 64); background: rgb(23 23 23); color: white; }
+    .dark .input:focus, .dark input:focus, .dark select:focus, .dark textarea:focus { border-color: white; box-shadow: 0 0 0 3px rgb(255 255 255 / .12); }
+    .label { display: block; margin-bottom: .375rem; font-size: .875rem; font-weight: 500; color: rgb(55 65 81); }
+    .dark .label { color: rgb(212 212 216); }
+    .toast { animation: slide-in .2s ease-out; }
+    @keyframes slide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+  {% block head %}{% endblock %}
 </head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site-header">
-    <a class="brand" href="{% url 'accounts:home' %}">DA <span>Attendance</span></a>
-    {% if request.user.is_authenticated %}
-      <nav aria-label="Primary navigation">
-        <button type="button" class="link-button" data-theme-toggle aria-pressed="false">Dark mode</button>
-        {% if request.user.is_teacher %}<a href="{% url 'accounts:teacher_dashboard' %}">Dashboard</a><a href="{% url 'students:list' %}">Students</a><a href="{% url 'attendance:take' %}">Attendance</a><a href="{% url 'reports:index' %}">Reports</a>{% else %}<a href="{% url 'accounts:student_dashboard' %}">Dashboard</a><a href="{% url 'student_attendance:my_attendance' %}">Attendance</a><a href="{% url 'student_reports:my_report' %}">Reports</a>{% endif %}
-        <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">Logout</button></form>
-      </nav>
-    {% endif %}
-  </header>
-  <main id="main-content" class="container">
-    {% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}
-    {% block content %}{% endblock %}
-  </main>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900 dark:bg-neutral-950 dark:text-neutral-100">
+<a class="sr-only focus:not-sr-only" href="#main-content">Skip to main content</a>
+{% if request.user.is_authenticated and request.user.is_teacher %}
+  <div class="min-h-screen">
+    <aside class="fixed left-0 top-0 z-30 hidden h-screen w-64 border-r border-gray-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:block">{% include "partials/sidebar.html" %}</aside>
+    <div id="mobile-nav" class="fixed inset-0 z-50 hidden lg:hidden">
+      <div class="absolute inset-0 bg-black/40" onclick="closeMobileNav()"></div>
+      <aside class="absolute left-0 top-0 h-full w-64 border-r border-gray-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">{% include "partials/sidebar.html" with mobile=True %}</aside>
+    </div>
+    <div class="lg:pl-64">
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-200 bg-white/85 px-4 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/85 lg:px-8">
+        <div class="flex items-center gap-3"><button class="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-neutral-800 lg:hidden" onclick="openMobileNav()"><i data-lucide="menu" width="20"></i></button><h1 class="text-base font-semibold">{% block header_title %}Daddiction{% endblock %}</h1></div>
+        <button data-theme-toggle class="rounded-xl border border-gray-200 p-2.5 transition hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800" onclick="toggleTheme()"><i data-lucide="moon" width="18" class="theme-moon"></i><i data-lucide="sun" width="18" class="theme-sun hidden"></i></button>
+      </header>
+      <main id="main-content" class="p-4 lg:p-8">
+{% endif %}
+{% include "partials/messages.html" %}
+{% block content %}{% endblock %}
+{% if request.user.is_authenticated and request.user.is_teacher %}
+      </main>
+    </div>
+  </div>
+{% endif %}
+<div id="toast-root" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
+<script>
+  const savedTheme = localStorage.getItem('daddiction-theme') || 'light';
+  document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+  function toggleTheme() { const dark = !document.documentElement.classList.contains('dark'); document.documentElement.classList.toggle('dark', dark); localStorage.setItem('daddiction-theme', dark ? 'dark' : 'light'); document.querySelector('.theme-moon')?.classList.toggle('hidden', dark); document.querySelector('.theme-sun')?.classList.toggle('hidden', !dark); }
+  function openMobileNav() { document.getElementById('mobile-nav')?.classList.remove('hidden'); }
+  function closeMobileNav() { document.getElementById('mobile-nav')?.classList.add('hidden'); }
+  function showToast(message) { const root = document.getElementById('toast-root'); if (!root) return; const el = document.createElement('div'); el.className = 'toast flex items-center gap-2 rounded-xl bg-black px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-black'; el.innerHTML = '<i data-lucide="check" width="16"></i>' + message; root.appendChild(el); if (window.lucide) lucide.createIcons(); setTimeout(() => el.remove(), 3000); }
+  document.addEventListener('DOMContentLoaded', () => { const dark = document.documentElement.classList.contains('dark'); document.querySelector('.theme-moon')?.classList.toggle('hidden', dark); document.querySelector('.theme-sun')?.classList.toggle('hidden', !dark); if (window.lucide) lucide.createIcons(); });
+</script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
