@@ -53,7 +53,7 @@ Restore media into the named media volume, verify `/media/` access, then restart
 ## Deployment checks
 
 1. Set `DEBUG=false`, a long random `SECRET_KEY`, production `ALLOWED_HOSTS`, HTTPS `CSRF_TRUSTED_ORIGINS` or `PUBLIC_URL`, a persistent `DATABASE_URL` (recommended for Back4App), database credentials, and email credentials.
-2. On Back4App or another platform that routes directly to the web process, use the Docker image `entrypoint.sh` as the start process and expose port `8000`; it runs migrations, `collectstatic`, and Gunicorn. WhiteNoise serves `/static/` without requiring Nginx. The entrypoint does not run `seed_test_users` or delete/reset accounts.
+2. On Back4App or another platform that routes directly to the web process, use the Docker image `entrypoint.sh` as the start process and expose port `8000`; it runs migrations, optional test-account seeding, `collectstatic`, and Gunicorn. WhiteNoise serves `/static/` without requiring Nginx. Set `SEED_TEST_USERS=true` only for the test deployment; it resets only the three documented test accounts and leaves all other database records untouched.
 3. Configure the Django Site and Google OAuth callback if OAuth is enabled.
 4. Run `python manage.py check --deploy` with production settings.
 5. Run `./scripts/validate.sh`; set `VALIDATE_DEPLOY=true` with production env values to include `check --deploy`.

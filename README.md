@@ -34,13 +34,15 @@ Open `http://127.0.0.1:8000/login/`. Create teacher/student users through the ad
 python manage.py seed_test_users
 ```
 
-For Back4App, after setting `DATABASE_URL`, run the test-user command once from a one-off shell/release job if you need the bundled testing accounts:
+For the Back4App test deployment, set the Aiven PostgreSQL connection as a private `DATABASE_URL` environment variable and set `SEED_TEST_USERS=true`. On every startup, `entrypoint.sh` idempotently creates or resets only these three fixed test accounts:
 
-```bash
-python manage.py seed_test_users
+```text
+superadmin.test@daddiction.local / DA-Test-SuperAdmin-2026!
+teacher.test@daddiction.local    / DA-Test-Teacher-2026!
+student.test@daddiction.local    / DA-Test-Student-2026!
 ```
 
-This writes the three test accounts to the persistent database. Do not add this command to the web start command: `entrypoint.sh` intentionally runs migrations only and never resets passwords, roles, or accounts during redeploys.
+All other accounts, roles, students, and attendance records remain untouched. The generated credentials file is written to `/tmp`, never committed, and the Aiven connection string must be configured only in Back4App secrets/environment variables.
 
 OAuth requires a Google OAuth web application and a callback URL matching the allauth Google provider; configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the Django Site/domain before using it.
 

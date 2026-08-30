@@ -58,12 +58,14 @@ class AuthenticationFlowTests(TestCase):
 
         self.assertIn("https://*.b4a.run", settings.CSRF_TRUSTED_ORIGINS)
 
-    def test_entrypoint_migrates_without_reseeding_accounts(self):
+    def test_entrypoint_seeds_fixed_test_accounts_only_when_enabled(self):
         from pathlib import Path
 
         entrypoint = (Path(__file__).resolve().parents[3] / "entrypoint.sh").read_text()
         self.assertIn("python manage.py migrate --noinput", entrypoint)
-        self.assertNotIn("seed_test_users", entrypoint)
+        self.assertIn('if [ "${SEED_TEST_USERS:-false}" = "true" ]', entrypoint)
+        self.assertIn("python manage.py seed_test_users", entrypoint)
+        self.assertIn("/tmp/daddiction-test-users-credentials.txt", entrypoint)
 
     def test_student_cannot_open_teacher_dashboard(self):
         self.client.force_login(self.student)

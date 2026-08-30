@@ -15,7 +15,8 @@ Custom email-based user model, local authentication, Google OAuth, role redirect
 - `role_required(*roles)` redirects anonymous users to login and returns 403 for unauthorized roles.
 - `dashboard_redirect(user)` routes teachers/admins to teacher dashboard and students to student dashboard.
 - `DASocialAccountAdapter` creates a student profile for a first-time Google user.
-- `seed_test_users` creates resettable local `SUPER_ADMIN`, `TEACHER`, and `STUDENT` accounts and writes credentials only to the ignored `test_users_credentials.txt` file.
+- `seed_test_users` creates resettable local `SUPER_ADMIN`, `TEACHER`, and `STUDENT` accounts and writes credentials only to an explicitly provided output file.
+- `SEED_TEST_USERS=true` enables deterministic startup provisioning for only those three fixed test accounts; normal startup leaves all accounts untouched.
 
 ## Invariants
 
