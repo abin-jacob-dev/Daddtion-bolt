@@ -76,3 +76,19 @@ class StudentService:
             student.user.is_active = True
             student.user.save(update_fields=["is_active", "updated_at"])
         return student
+
+    @staticmethod
+    @transaction.atomic
+    def hard_delete(*, student, actor):
+        """Permanently remove an inactive student and all dependent history."""
+        if student.is_active:
+            raise ValueError("Only inactive students can be permanently deleted.")
+
+        user = student.user
+        # AttendanceRecord protects student rows during soft deletion. Hard
+        # deletion is the explicit destructive path, so remove dependent
+        # attendance and notification history first.
+        student.attendance_records.all().delete()
+        student.delete()
+        if user:
+            user.delete()

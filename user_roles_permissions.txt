@@ -54,7 +54,7 @@ Can do in the application
 - Upload supported student profile photos: JPG, JPEG, PNG, or WEBP.
 - Deactivate students using the soft-deactivation workflow.
 - Reactivate previously deactivated students.
-- Preserve and view historical attendance for deactivated students.
+- Permanently delete an already inactive student and its associated history after confirmation.
 - Open the attendance-taking page.
 - Select an attendance date.
 - Submit attendance for eligible students.
@@ -123,9 +123,9 @@ Can do in the application
 - Reset a linked student's password through the student management form.
 - Create a linked student account for an existing profile.
 - Upload supported profile photos: JPG, JPEG, PNG, or WEBP.
-- Soft-deactivate students.
-- Reactivate students.
-- Preserve historical attendance when a student is deactivated.
+- Soft delete (deactivate) an active student.
+- Restore an inactive student.
+- Permanently delete an inactive student and all associated history after confirmation.
 - Open the attendance-taking page.
 - Submit or edit one attendance session per date.
 - Mark selected eligible students absent.
@@ -153,6 +153,8 @@ Cannot do / restrictions
   except existing historical session students are preserved when editing.
 - Cannot make club leave count as a working attendance day.
 - Cannot delete historical attendance through the normal student deactivation flow.
+- Cannot permanently delete an active student; soft-delete it first.
+- Hard deletion is available only after soft deactivation and permanently removes the student profile, linked account, attendance records, and notification history.
 
 
 ============================================================
@@ -290,6 +292,7 @@ SUPER_ADMIN and TEACHER routes:
 - GET/POST `/teacher/students/<int:pk>/edit/` — `students:update` — edit student.
 - POST `/teacher/students/<int:pk>/deactivate/` — `students:deactivate` — soft deactivate.
 - POST `/teacher/students/<int:pk>/reactivate/` — `students:reactivate` — reactivate.
+- POST `/teacher/students/<int:pk>/delete/` — `students:hard_delete` — permanently delete an inactive student and associated history.
 - GET/POST `/teacher/attendance/` — `attendance:take` — submit/edit attendance.
 - GET/POST `/teacher/attendance/leave/` — `attendance:club_leave` — mark club leave.
 - GET `/teacher/analytics/` — `teacher_analytics:club` — club analytics page.

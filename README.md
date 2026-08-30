@@ -6,7 +6,7 @@ Daddiction (DA) Attendance Management System is a Django application for one dan
 
 - Custom email-based `accounts.User` with `SUPER_ADMIN`, `TEACHER`, and `STUDENT` roles.
 - Email/password login and optional Google OAuth through pinned `django-allauth`.
-- Teacher-protected student CRUD, account provisioning, search/filtering, soft deactivation/reactivation.
+- Teacher-protected student CRUD, account provisioning, search/filtering, reversible soft deactivation/reactivation, and confirmed hard deletion for inactive students.
 - Transactional absent-only attendance: selected students become absent, all other eligible active students become present.
 - One unique attendance session per date, editable in place.
 - Club leave sessions with optional reason and no attendance records.

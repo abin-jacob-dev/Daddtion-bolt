@@ -14,6 +14,7 @@
 | GET/POST | `/teacher/students/<int:pk>/edit/` | `students:update` | Teacher/admin | Edit student |
 | POST | `/teacher/students/<int:pk>/deactivate/` | `students:deactivate` | Teacher/admin | Soft deactivate |
 | POST | `/teacher/students/<int:pk>/reactivate/` | `students:reactivate` | Teacher/admin | Reactivate |
+| POST | `/teacher/students/<int:pk>/delete/` | `students:hard_delete` | Teacher/admin | Permanently delete inactive student and associated history |
 | GET/POST | `/teacher/attendance/` | `attendance:take` | Teacher/admin | Submit/edit absent-only attendance |
 | GET/POST | `/teacher/attendance/leave/` | `attendance:club_leave` | Teacher/admin | Mark club leave |
 | GET | `/teacher/analytics/` | `teacher_analytics:club` | Teacher/admin | Club analytics page |

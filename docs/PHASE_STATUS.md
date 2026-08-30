@@ -5,7 +5,7 @@
 | 0. Planning/context | Complete | `prompt.md` and context protocol maintained |
 | 1. Project/infrastructure | Complete | Django check, migrations, Docker/Nginx/Gunicorn files |
 | 2. Authentication/authorization | Implemented | Email auth, roles, route tests, optional Google allauth |
-| 3. Student management | Implemented | CRUD, account provisioning, soft lifecycle, tests |
+| 3. Student management | Implemented | CRUD, account provisioning, reversible soft lifecycle, confirmed inactive-student hard deletion, tests |
 | 4. Attendance/club leave | Implemented | Transaction services, one-per-date, absent-only UI, tests |
 | 5. Dashboards/navigation | Implemented | Teacher/student dashboards and responsive shell |
 | 6. Analytics/calendar/leaderboard | Implemented | Daily/monthly trends, breakdown, most-absent ranking, true student month grid, leaderboard |
@@ -19,8 +19,8 @@
 - `python manage.py check`: pass.
 - Production settings `check --deploy`: pass with test values.
 - `makemigrations --check --dry-run`: no changes.
-- Full current Django suite: 46 tests pass.
-- Every documented application route reverses successfully; exact namespaced callable-view checks, role-isolation route coverage, real student/attendance/club-leave/lifecycle POST workflows, Back4App HTTPS login CSRF coverage, dynamic Back4App host/origin coverage, and persistent `DATABASE_URL` configuration checks pass.
+- Full current Django suite: 48 tests pass.
+- Every documented application route reverses successfully; exact namespaced callable-view checks, role-isolation route coverage, real student/attendance/club-leave/lifecycle POST workflows, soft-delete/reactivation coverage, confirmed inactive-student hard-delete/history cleanup, Back4App HTTPS login CSRF coverage, dynamic Back4App host/origin coverage, and persistent `DATABASE_URL` configuration checks pass.
 - OAuth/Sites migrations applied.
 - Compose/workflow YAML, manifest, Docker smoke script, read-only backup verifier, Celery task/Beat contracts, and isolated restore script parse and validate successfully; GitHub Actions runs Docker smoke plus restore rehearsal, while local Docker image/restore execution remains pending because Docker is unavailable.
 

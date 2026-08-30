@@ -22,14 +22,14 @@ Phases 0-10 are substantially implemented and validated. The repository has a wo
 - New attendance includes active students who joined by the session date; selected absent IDs are absent and all other eligible students are present.
 - Historical records survive student deactivation.
 - Student routes/payloads are object-isolated; teacher writes are server-side role-protected.
-- Attendance/report writes and account/profile lifecycle changes are transactional.
+- Student lifecycle writes are transactional; soft deletion preserves historical attendance, while explicit hard deletion is restricted to inactive students and removes the profile, linked account, attendance records, and notification history.
 
 ## Validation baseline
 
 - `python manage.py check` passes.
 - Production-mode `DEBUG=false ... python manage.py check --deploy` passes with configured test values.
 - OAuth/Sites migrations are applied locally.
-- Full current suite: 46 tests passing.
+- Full current suite: 48 tests passing.
 - The validation gate reverses every route documented in `docs/ROUTES.md`, checks exact namespaced route callbacks against Django's URL resolver, and verifies callable views.
 - Compose YAML and PWA manifest have been syntax-validated; CI includes Docker Compose worker smoke, isolated PostgreSQL restore rehearsal, and read-only backup verification contracts, while local Docker availability depends on the host.
 

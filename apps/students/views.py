@@ -68,3 +68,16 @@ def student_reactivate(request, pk):
     StudentService.reactivate(student=student)
     messages.success(request, "Student reactivated.")
     return redirect("students:list")
+
+
+@role_required(UserRole.TEACHER, UserRole.SUPER_ADMIN)
+@require_POST
+def student_hard_delete(request, pk):
+    student = get_object_or_404(StudentProfile, pk=pk)
+    try:
+        StudentService.hard_delete(student=student, actor=request.user)
+    except ValueError:
+        messages.error(request, "Only inactive students can be permanently deleted. Deactivate the student first.")
+        return redirect("students:list")
+    messages.success(request, "Student and all associated history were permanently deleted.")
+    return redirect("students:list")
